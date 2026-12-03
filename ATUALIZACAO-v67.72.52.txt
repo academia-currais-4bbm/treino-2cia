@@ -1,0 +1,8 @@
+ATUALIZAÇÃO v67.72.52 — ORGANIZAÇÃO DAS CATEGORIAS DE TREINO
+
+- Renomeados os três cartões de musculação para deixar explícita a modalidade.
+- Mantido o cartão Cardio.
+- Adicionado abaixo de Cardio o cartão “TREINO HÍBRIDO - HYROX”.
+- O cartão HYROX permanece sem conteúdo interno nesta etapa; ao tocar, informa que será configurado posteriormente.
+- Nenhuma regra de treino, pontuação, histórico, feed, banco de dados ou conteúdo das categorias existentes foi alterado.
+- Cache do Service Worker atualizado para v67.72.52.
