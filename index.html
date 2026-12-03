@@ -191,20 +191,23 @@
     <div class="section-label">ESCOLHA O TIPO DE TREINO</div>
     <div class="workout-type-grid">
       <button class="workout-type-card" onclick="openFreeWorkout()">
-        <span class="workout-type-icon">⚡</span><b>TREINO LIVRE</b>
+        <span class="workout-type-icon">⚡</span><b>MUSCULAÇÃO – TREINO LIVRE</b>
         <small>Informe os grupos musculares e o tempo do treino</small>
       </button>
       <button class="workout-type-card" onclick="openReadyPlans()">
-        <span class="workout-type-icon">🏋️</span><b>TREINO PRONTO</b>
+        <span class="workout-type-icon">🏋️</span><b>MUSCULAÇÃO – TREINO PRONTO</b>
         <small>Escolha um dos treinos preparados pela unidade</small>
       </button>
       <button class="workout-type-card" onclick="openPersonalizedWorkouts()">
-        <span class="workout-type-icon">🧩</span><b>TREINO PERSONALIZADO</b>
+        <span class="workout-type-icon">🧩</span><b>MUSCULAÇÃO – TREINO PERSONALIZADO</b>
         <small>Monte ou escolha seu treino com exercícios da biblioteca</small>
       </button>
       <button class="workout-type-card cardio-type-card" onclick="openCardioWorkout()">
         <span class="workout-type-icon">❤️</span><b>CARDIO</b>
         <small>Corrida ao ar livre, esteira, bicicleta, remo ou natação</small>
+      </button>
+      <button class="workout-type-card hyrox-type-card" type="button" onclick="alert('A categoria Treino Híbrido - Hyrox será configurada na próxima etapa.')">
+        <span class="workout-type-icon">🏁</span><b>TREINO HÍBRIDO - HYROX</b>
       </button>
     </div>
   </section>
@@ -1115,7 +1118,7 @@
 <script src="cloud-config.js?v=67.7"></script>
 <script src="data.js?v=677233"></script>
 <script src="app.js?v=677250"></script>
-<div id="buildVersion" style="display:none">v67.72.51</div>
+<div id="buildVersion" style="display:none">v67.72.52</div>
 
 <div id="exerciseAdjustModal" class="exercise-adjust-modal" hidden><div class="exercise-adjust-backdrop" onclick="window.closeExerciseAdjust()"></div><section class="exercise-adjust-sheet" role="dialog" aria-modal="true"><div class="exercise-adjust-head"><div><small>AJUSTES DURANTE O TREINO</small><h3 id="exerciseAdjustTitle">Exercício</h3></div><button type="button" class="exercise-adjust-close" onclick="window.closeExerciseAdjust()">×</button></div><div class="exercise-adjust-grid"><label>Séries<input id="exerciseAdjustSets" type="number" min="1" max="20" inputmode="numeric"></label><label>Descanso (seg)<input id="exerciseAdjustRest" type="number" min="0" max="600" step="5" inputmode="numeric"></label></div><div class="exercise-adjust-quick"><button type="button" onclick="window.adjustExerciseSets(-1)">− 1 SÉRIE</button><button type="button" onclick="window.adjustExerciseSets(1)">+ 1 SÉRIE</button></div><button type="button" class="big exercise-change-open" onclick="window.openExerciseChange()">⇄ TROCAR EXERCÍCIO</button>
     <button type="button" class="big red exercise-adjust-save" onclick="window.saveExerciseAdjust()">SALVAR AJUSTES</button><p class="exercise-adjust-note">Os ajustes valem para esta execução e não alteram o Ranking.</p></section></div>
