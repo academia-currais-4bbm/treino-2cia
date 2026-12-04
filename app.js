@@ -1,5 +1,5 @@
-const TREINO_2CIA_BUILD='67.72.62';
-/* Treino 2ª CIA — v67.72.62 • correção de navegação e restauração HYROX */
+const TREINO_2CIA_BUILD='67.72.63';
+/* Treino 2ª CIA — v67.72.63 • integração HYROX no histórico, feed, conquistas e ranking */
 
 const DATA=window.APP_DATA;
 let currentGroup="", currentListMode="group", currentExercise=null, currentSet=1, timer=90, tick=null;
@@ -967,7 +967,22 @@ function hyroxStart(){const s=hyroxLoadSession();if(!s||s.status!=='ready')retur
 function hyroxTogglePause(){const s=hyroxLoadSession();if(!s)return;if(s.status==='running'){s.elapsedBefore=hyroxElapsed(s);s.segmentStartedAt=null;s.status='paused'}else if(s.status==='paused'){s.segmentStartedAt=Date.now();s.status='running'}else return;hyroxSaveSession(s);renderHyroxExecution(s)}
 function hyroxPreviousStep(){const s=hyroxLoadSession();if(!s||!['running','paused'].includes(s.status)||s.stepIndex<=0)return;s.stepIndex--;hyroxSaveSession(s);renderHyroxExecution(s)}
 function hyroxNextStep(){const s=hyroxLoadSession();if(!s||s.status!=='running')return;if(s.stepIndex>=s.steps.length-1){hyroxComplete();return}s.stepIndex++;hyroxSaveSession(s);renderHyroxExecution(s)}
-function hyroxComplete(early=false){const s=hyroxLoadSession();if(!s)return;s.elapsedBefore=hyroxElapsed(s);s.segmentStartedAt=null;s.status='finished';s.finishedAt=Date.now();s.finishedEarly=!!early;hyroxSaveSession(s);hyroxStopTicker();renderHyroxFinished(s)}
+async function hyroxComplete(early=false){const s=hyroxLoadSession();if(!s||s.status==='finished')return;s.elapsedBefore=hyroxElapsed(s);s.segmentStartedAt=null;s.status='finished';s.finishedAt=Date.now();s.finishedEarly=!!early;hyroxSaveSession(s);hyroxStopTicker();await hyroxSaveWorkoutRecord(s,'execution');renderHyroxFinished(hyroxLoadSession()||s)}
+async function hyroxSaveWorkoutRecord(state,source='execution',manual=null){
+  if(!state&&source!=='manual')return null;
+  if(source==='execution'&&state.recordSaved)return state.savedRecord||null;
+  const ended=new Date(source==='manual'?(manual?.createdAt||Date.now()):(state.finishedAt||Date.now()));
+  const presence=await v67675ResolveServicePresence(ended);
+  const elapsedMs=source==='manual'?Number(manual?.durationSeconds||0)*1000:Number(state.elapsedBefore||0);
+  const duration=Math.floor(elapsedMs/60000);
+  const stations=source==='manual'?(manual?.stations||[]):(state.steps||[]).filter(x=>x.type!=='run').map(x=>({name:x.title,detail:x.detail}));
+  const record={atividadeId:v67383NewActivityId(),date:ended.toISOString(),startedAt:null,plan:source==='manual'?(manual?.name||'HYROX realizado'):(state.title||'HYROX'),duration,exercisesPlanned:stations.length,exercisesDone:stations.length,sets:0,reps:0,volume:0,byExercise:[],schemaVersion:67383,workoutType:'hyrox',rankingCategory:'hyrox',hyroxSource:source,hyroxTime:source==='manual'?manual?.time:hyroxFormatTime(elapsedMs),hyroxStations:stations,hyroxRunMeters:source==='manual'?Number(manual?.run||0):null,hyroxFinishedEarly:source==='execution'?!!state.finishedEarly:false,...v67670LocationFields(),serviceDay:presence.valid,excludedFromStats:false,serviceValidatedAt:presence.validatedAt,serviceExpiresAt:presence.expiresAt,serviceWindowKey:presence.windowKey};
+  const history=workoutHistory();history.unshift(record);saveWorkoutHistory(history);v6738QueueFeedActivity(record);
+  if(typeof cloudPushNow==='function'&&cloudSession?.token&&navigator.onLine)setTimeout(()=>cloudPushNow(),50);
+  if(source==='execution'){state.recordSaved=true;state.savedRecord=record;hyroxSaveSession(state)}
+  setTimeout(()=>v6750ShowPostWorkout(record),120);
+  return record;
+}
 function hyroxFinishEarly(){if(confirm('Deseja finalizar o HYROX agora? O tempo acumulado será mantido no resumo.'))hyroxComplete(true)}
 function renderHyroxFinished(s){if(!hyroxRestoringRoute)hyroxWriteRoute({screen:'finished',level:s?.level||null});const detail=byId('hyroxLevelDetail');if(!detail)return;detail.innerHTML=`<div class="card hyrox-detail-card hyrox-finished-card"><div class="hyrox-detail-head"><button type="button" onclick="hyroxHandleBack()">← VOLTAR</button><span class="eyebrow">TREINO FINALIZADO</span></div><div class="hyrox-finish-icon">🏁</div><h3>${s.title}</h3><small>TEMPO TOTAL</small><strong class="hyrox-finish-time">${hyroxFormatTime(s.elapsedBefore)}</strong><p>${s.finishedEarly?'Treino encerrado antes de completar todas as etapas.':'Parabéns! Você concluiu as oito estações e as corridas.'}</p><p class="hyrox-finish-progress">Etapas concluídas: ${Math.min(s.stepIndex+(s.finishedEarly?0:1),s.steps.length)} de ${s.steps.length}</p><button class="big red" type="button" onclick="hyroxNewSession('${s.level}')">NOVO CIRCUITO</button></div>`;detail.hidden=false}
 function hyroxNewSession(level){try{localStorage.removeItem(HYROX_SESSION_KEY)}catch(e){}openHyroxExecution(level)}
@@ -1071,14 +1086,14 @@ function renderHyroxManualForm(){
  <button class="big red" type="button" onclick="hyroxSaveManualRecord()">SALVAR TREINO REALIZADO</button>`;
 }
 function hyroxUpdateManualCount(){const n=document.querySelectorAll('.hyrox-manual-check:checked').length;const el=byId('hyroxManualCount');if(el)el.textContent=`${n} estações selecionadas`}
-function hyroxSaveManualRecord(){
+async function hyroxSaveManualRecord(){
  const h=Number(byId('hyroxManualHours')?.value||0),m=Number(byId('hyroxManualMinutes')?.value||0),s=Number(byId('hyroxManualSeconds')?.value||0),run=Number(byId('hyroxManualRun')?.value||0);
  if(!Number.isInteger(h)||h<0||h>23||!Number.isInteger(m)||m<0||m>59||!Number.isInteger(s)||s<0||s>59||h*3600+m*60+s<=0){alert('Informe um tempo válido maior que zero.');return}
  if(!Number.isFinite(run)||run<0||run>1200){alert('A corrida deve ficar entre 0 e 1.200 metros.');return}
  const selected=[...document.querySelectorAll('.hyrox-manual-check:checked')];if(!selected.length){alert('Selecione pelo menos uma estação realizada.');return}
  const stations=selected.map(c=>{const i=Number(c.dataset.index),cfg=HYROX_CUSTOM_STATIONS[i],amount=Number(document.querySelector(`.hyrox-manual-amount[data-index="${i}"]`)?.value||0);return{name:cfg.name,detail:`${amount} ${cfg.label}`,amount,unit:cfg.unit}});
  if(stations.some(x=>!Number.isFinite(x.amount)||x.amount<1||x.amount>2000)){alert('Confira as quantidades das estações.');return}
- const time=[h,m,s].map(v=>String(v).padStart(2,'0')).join(':');const records=hyroxReadList(HYROX_MANUAL_KEY);records.push({id:Date.now(),name:(byId('hyroxManualName')?.value||'').trim()||'HYROX realizado',time,run,stations,date:new Date().toLocaleDateString('pt-BR'),createdAt:Date.now()});hyroxWriteList(HYROX_MANUAL_KEY,records);renderHyroxCustomHome();
+ const time=[h,m,s].map(v=>String(v).padStart(2,'0')).join(':');const manual={id:Date.now(),name:(byId('hyroxManualName')?.value||'').trim()||'HYROX realizado',time,run,stations,date:new Date().toLocaleDateString('pt-BR'),createdAt:Date.now(),durationSeconds:h*3600+m*60+s};const records=hyroxReadList(HYROX_MANUAL_KEY);records.push(manual);hyroxWriteList(HYROX_MANUAL_KEY,records);await hyroxSaveWorkoutRecord(null,'manual',manual);renderHyroxCustomHome();
 }
 
 
@@ -3370,6 +3385,7 @@ function v6750Escape(s){return String(s??'').replace(/[&<>\"]/g,c=>({'&':'&amp;'
 function v6750PriorRecords(record){return workoutHistory().filter(w=>String(w?.atividadeId||'')!==String(record?.atividadeId||''))}
 function v6750Qualifies(record){
   if(['swim','run'].includes(record?.cardioMachine)||record?.workoutType==='core'||record?.rankingCategory==='core')return false;
+  if(record?.workoutType==='hyrox'||record?.rankingCategory==='hyrox')return Number(record.duration||0)>=30;
   if(record?.cardioMachine)return Number(record.duration||0)>=30;
   if(record?.workoutType==='free')return Number(record.duration||0)>=20 && (record.muscleGroups||[]).length>0;
   return Number(record.exercisesDone||record.exerciseCount||0)>=3 && Number(record.sets||0)>=6;
@@ -3378,6 +3394,7 @@ function v6750RankingLine(record){
   if(record?.cardioMachine==='swim')return {icon:'🏊',title:'Registro esportivo',text:'Natação não pontua no Ranking de Frequência.',kind:'neutral'};
   if(record?.cardioMachine==='run')return {icon:'🏃‍♂️',title:'Registro esportivo',text:'Corrida não pontua no Ranking de Frequência.',kind:'neutral'};
   if(record?.workoutType==='core'||record?.rankingCategory==='core')return {icon:'🛡️',title:'Registro esportivo',text:'Core não pontua no Ranking de Frequência.',kind:'neutral'};
+  if(record?.workoutType==='hyrox'||record?.rankingCategory==='hyrox'){if(Number(record.duration||0)<30)return {icon:'✓',title:'HYROX registrado',text:'O HYROX precisa de pelo menos 30 minutos para ser elegível ao Ranking.',kind:'neutral'};}
   if(record?.serviceDay!==true)return {icon:'⚠️',title:'Atividade registrada',text:'Esta atividade será registrada, mas não pontuará no Ranking.',kind:'neutral'};
   if(!v6750Qualifies(record))return {icon:'✓',title:'Atividade registrada',text:'Ainda não atingiu o critério mínimo para pontuar.',kind:'neutral'};
   const key=String(record?.serviceWindowKey||'');
@@ -8004,10 +8021,13 @@ function v6738CompactActivity(w){
     date:String(w?.date||new Date().toISOString()),
     plan:String(w?.plan||'Atividade concluída').slice(0,180),
     workoutType:String(w?.workoutType||'').slice(0,30),
+    rankingCategory:w?.rankingCategory?String(w.rankingCategory).slice(0,30):null,
     category,
     duration:Math.max(0,Number(w?.duration)||0),
     exercisesDone:Math.max(0,Number(w?.exercisesDone)||0),
     sets:Math.max(0,Number(w?.sets)||0),
+    hyroxTime:w?.hyroxTime?String(w.hyroxTime).slice(0,20):null,
+    hyroxStations:Array.isArray(w?.hyroxStations)?w.hyroxStations.slice(0,12):[],
     serviceDay:w?.serviceDay===true,
     rankingValid:(typeof v55ValidWorkout==='function')?!!v55ValidWorkout(w):false,
     cardioMachine:w?.cardioMachine?String(w.cardioMachine).slice(0,30):null,
@@ -10051,6 +10071,7 @@ function v55ValidWorkout(w){
   if(w?.excludedFromStats===true||w?.serviceDay!==true)return false;
   // V67.39 — Core continua no Histórico, Evolução e Feed, mas não pontua no Ranking de Frequência.
   if(w?.workoutType==='core')return false;
+  if(w?.workoutType==='hyrox'||w?.rankingCategory==='hyrox')return Number(w?.duration||0)>=30;
   if(isCardioRecord(w))return Number(w?.duration||0)>=30&&w?.cardioServiceDay===true;
   if(w?.workoutType==='free')return Number(w?.duration||0)>=20&&Array.isArray(w?.muscleGroups)&&w.muscleGroups.length>=1;
   return Number(w?.exercisesDone||0)>=3&&Number(w?.sets||0)>=6;
@@ -10061,6 +10082,7 @@ function v6711LocalDayKey(w){
 }
 function v6711RankingCategory(w){
   if(w?.workoutType==='core')return 'core';
+  if(w?.workoutType==='hyrox'||w?.rankingCategory==='hyrox')return 'treino';
   if(isCardioRecord(w)||w?.workoutType==='cardio'||w?.rankingCategory==='cardio')return 'cardio';
   return 'treino';
 }
@@ -10254,16 +10276,16 @@ async function v55LoadRanking(){
      ? `Ranking ${now.getFullYear()} • acumulado de janeiro a dezembro`
      : '';
    const explain=isAnnual
-     ? '<p><b>O Ranking Anual soma os pontos obtidos nos rankings mensais do ano.</b></p><p>Em cada janela de presença validada, das <b>07h às 07h do dia seguinte</b>, o militar pode conquistar no máximo <b>1 ponto</b>, desde que conclua pelo menos um Treino de Força válido ou Cardio válido. O Core Operacional é complementar e não gera ponto.</p>'
-     : '<p><b>Validação:</b> a presença confirmada na unidade usa uma janela fixa das <b>07h às 07h do dia seguinte</b>. O horário em que o QR é validado não altera o início nem o fim dessa janela.</p><p>Se o treino ocorreu antes da validação, mas dentro da mesma janela, ele também pode ser reconhecido após a confirmação da presença.</p><p><b>Treino pronto/personalizado:</b> mínimo de 3 exercícios e 6 séries.</p><p><b>Treino livre:</b> mínimo de 20 minutos e pelo menos um grupo muscular informado.</p><p><b>Cardio:</b> mínimo de 30 minutos em Esteira, Bicicleta Ergométrica ou Simulador de Remo.</p><p><b>Core Operacional:</b> continua no Histórico, Evolução e Feed, mas não gera ponto.</p><p>Treino + Cardio, dois treinos ou vários cardios dentro da mesma janela continuam valendo no máximo <b>1 ponto</b>. Atividades fora da validação ou abaixo dos critérios valem 0 ponto.</p>';
+     ? '<p><b>O Ranking Anual soma os pontos obtidos nos rankings mensais do ano.</b></p><p>Em cada janela de presença validada, das <b>07h às 07h do dia seguinte</b>, o militar pode conquistar no máximo <b>1 ponto</b>, desde que conclua pelo menos um Treino de Força válido, Cardio válido ou HYROX válido (mínimo de 30 minutos). O Core Operacional é complementar e não gera ponto.</p>'
+     : '<p><b>Validação:</b> a presença confirmada na unidade usa uma janela fixa das <b>07h às 07h do dia seguinte</b>. O horário em que o QR é validado não altera o início nem o fim dessa janela.</p><p>Se o treino ocorreu antes da validação, mas dentro da mesma janela, ele também pode ser reconhecido após a confirmação da presença.</p><p><b>Treino pronto/personalizado:</b> mínimo de 3 exercícios e 6 séries.</p><p><b>Treino livre:</b> mínimo de 20 minutos e pelo menos um grupo muscular informado.</p><p><b>Cardio:</b> mínimo de 30 minutos em Esteira, Bicicleta Ergométrica ou Simulador de Remo.</p><p><b>HYROX:</b> mínimo de 30 minutos, com presença validada na unidade.</p><p><b>Core Operacional:</b> continua no Histórico, Evolução e Feed, mas não gera ponto.</p><p>Treino + Cardio, dois treinos ou vários cardios dentro da mesma janela continuam valendo no máximo <b>1 ponto</b>. Atividades fora da validação ou abaixo dos critérios valem 0 ponto.</p>';
    const quickRule=isAnnual
      ? `<div class="v55-rule-main"><span>🏆</span><div><small>REGRA PRINCIPAL</small><strong>1 jornada 07h→07h = até 1 ponto</strong><p>O total anual é a soma dos pontos mensais.</p></div></div>`
      : `<div class="v55-rule-main"><span>🏆</span><div><small>REGRA PRINCIPAL</small><strong>1 jornada 07h→07h = até 1 ponto</strong><p>Frequência vale mais que acumular atividades na mesma janela.</p></div></div>
-        <div class="v55-rule-grid"><div class="ok"><span>🏋️</span><b>Força</b><small>Pode pontuar</small></div><div class="ok"><span>❤️</span><b>Cardio</b><small>30+ min</small></div><div class="off"><span>🛡️</span><b>Core</b><small>Não pontua</small></div></div>`;
+        <div class="v55-rule-grid"><div class="ok"><span>🏋️</span><b>Força</b><small>Pode pontuar</small></div><div class="ok"><span>❤️</span><b>Cardio</b><small>30+ min</small></div><div class="ok"><span>🏁</span><b>HYROX</b><small>30+ min</small></div><div class="off"><span>🛡️</span><b>Core</b><small>Não pontua</small></div></div>`;
    box.innerHTML=`${v55RankingTabs()}<div class="v55-rank-title"><small>2ª CIA / 4º BBM</small><h2>Ranking de Frequência</h2>${periodLabel?`<p>${periodLabel}</p>`:''}</div>
    <div class="card v55-rank-explain">${quickRule}<details class="v55-rank-details"><summary>${isAnnual?'Ver regra anual completa':'Ver critérios completos'}</summary><div class="v55-rank-details-body">${explain}</div></details></div>`+
    v55RenderRankingRows(rows,mine)+
-   `<p class="v55-note">${isAnnual?'O total anual é a soma dos pontos mensais do ano. Cada janela operacional validada pode gerar no máximo 1 ponto.':'O ranking considera apenas Treino de Força ou Cardio válidos com presença confirmada na unidade, com teto de 1 ponto por janela 07h→07h. Core não pontua.'} Cargas individuais não são exibidas.</p>`;
+   `<p class="v55-note">${isAnnual?'O total anual é a soma dos pontos mensais do ano. Cada janela operacional validada pode gerar no máximo 1 ponto.':'O ranking considera apenas Treino de Força, Cardio ou HYROX (mínimo de 30 minutos) válidos com presença confirmada na unidade, com teto de 1 ponto por janela 07h→07h. Core não pontua.'} Cargas individuais não são exibidas.</p>`;
  }catch(e){console.error(e);box.innerHTML=`${v55RankingTabs()}<div class="card"><p>Não foi possível carregar o ranking agora.</p></div>`}
  saveNavigationState('v55Ranking');
 }
