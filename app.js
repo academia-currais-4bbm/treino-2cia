@@ -1,5 +1,5 @@
-const TREINO_2CIA_BUILD='67.72.53';
-/* Treino 2ª CIA — v67.72.53 • HYROX etapa 1 */
+const TREINO_2CIA_BUILD='67.72.54';
+/* Treino 2ª CIA — v67.72.54 • HYROX: navegação em telas separadas */
 
 const DATA=window.APP_DATA;
 let currentGroup="", currentListMode="group", currentExercise=null, currentSet=1, timer=90, tick=null;
@@ -834,6 +834,8 @@ function openHyroxWorkout(){
 }
 function closeHyroxDetail(){
   const choices=byId('hyroxLevelChoices'),detail=byId('hyroxLevelDetail'),custom=byId('hyroxCustomNotice');
+  const intro=document.querySelector('#hyroxWorkout .hyrox-intro-card');
+  if(intro)intro.hidden=false;
   if(choices)choices.hidden=false;
   if(detail){detail.hidden=true;detail.innerHTML=''}
   if(custom)custom.hidden=true;
@@ -841,7 +843,9 @@ function closeHyroxDetail(){
 function renderHyroxLevel(level){
   const plan=HYROX_LEVELS[level];if(!plan)return;
   const choices=byId('hyroxLevelChoices'),detail=byId('hyroxLevelDetail'),custom=byId('hyroxCustomNotice');
+  const intro=document.querySelector('#hyroxWorkout .hyrox-intro-card');
   if(!detail)return;
+  if(intro)intro.hidden=true;
   if(choices)choices.hidden=true;if(custom)custom.hidden=true;
   detail.innerHTML=`<div class="card hyrox-detail-card">
     <div class="hyrox-detail-head"><button type="button" onclick="closeHyroxDetail()">← VOLTAR</button><span class="eyebrow">CIRCUITO PREDEFINIDO</span></div>
@@ -855,8 +859,11 @@ function renderHyroxLevel(level){
 }
 function openHyroxCustom(){
   const choices=byId('hyroxLevelChoices'),detail=byId('hyroxLevelDetail'),custom=byId('hyroxCustomNotice');
+  const intro=document.querySelector('#hyroxWorkout .hyrox-intro-card');
+  if(intro)intro.hidden=true;
   if(choices)choices.hidden=true;if(detail){detail.hidden=true;detail.innerHTML=''}if(custom)custom.hidden=false;
 }
+
 
 function setWorkoutServiceDay(value){
   v66WorkoutServiceDay=!!value;

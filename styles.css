@@ -1411,7 +1411,7 @@ nav button:first-child{color:#ff3038}
 .workout-type-card{width:100%;text-align:left;display:grid;grid-template-columns:48px 1fr;column-gap:12px;align-items:center;padding:17px;border-radius:16px;border:1px solid rgba(255,255,255,.12);background:linear-gradient(145deg,#191919,#0e0e0e);color:#fff}
 .workout-type-card .workout-type-icon{grid-row:1/3;font-size:28px;text-align:center}
 .workout-type-card b{font-size:16px}.workout-type-card small{opacity:.7;margin-top:4px;line-height:1.35}
-/* ===== V67.72.53 — HYROX: seleção e prévia dos circuitos ===== */
+/* ===== V67.72.54 — HYROX: navegação em telas separadas ===== */
 .hyrox-type-card{border-color:rgba(239,43,45,.42);background:linear-gradient(145deg,rgba(75,12,15,.72),#101010)}
 .hyrox-intro-card{border:1px solid rgba(239,43,45,.32);background:linear-gradient(145deg,rgba(65,10,13,.45),#111)}
 .hyrox-intro-card h3{margin:7px 0}.hyrox-intro-card p{line-height:1.5;color:#d0d0d0}
@@ -4221,3 +4221,12 @@ body.admin-modal-open{overflow:hidden}
 #groupGrid .leg-subgroup-card small{font-size:10px;line-height:1.2;opacity:.72}
 @media(min-width:600px){#groupGrid .leg-subgroup-card{min-height:124px}#groupGrid .leg-subgroup-illustration{width:48px;height:52px}}
 @media(max-width:340px){#groupGrid.leg-subgroup-illustrated-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* V67.72.54 — garante que telas/paineis HYROX marcados como hidden não sejam reexibidos por regras display de componentes. */
+#hyroxWorkout .hyrox-intro-card[hidden],
+#hyroxWorkout .hyrox-choice-grid[hidden],
+#hyroxWorkout .hyrox-level-detail[hidden],
+#hyroxWorkout .hyrox-custom-notice[hidden]{display:none !important}
+#hyroxWorkout .hyrox-level-detail:not([hidden]),
+#hyroxWorkout .hyrox-custom-notice:not([hidden]){display:block}
+#hyroxWorkout .hyrox-detail-card{margin-top:0;min-height:calc(100vh - 190px)}
