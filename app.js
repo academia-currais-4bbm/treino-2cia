@@ -1,4 +1,4 @@
-const TREINO_2CIA_BUILD='67.72.56';
+const TREINO_2CIA_BUILD='67.72.57';
 /* Treino 2ª CIA — v67.72.55 • HYROX: execução com cronômetro contínuo */
 
 const DATA=window.APP_DATA;
@@ -936,6 +936,9 @@ function openHyroxOfficial(){
   </div>`;
   official.hidden=false;
 }
+
+// v67.72.57 — expõe explicitamente a ação chamada pelo botão inline HYROX OFICIAL.
+window.openHyroxOfficial=openHyroxOfficial;
 
 function openHyroxCustom(){
   const choices=byId('hyroxLevelChoices'),detail=byId('hyroxLevelDetail'),custom=byId('hyroxCustomNotice'),official=byId('hyroxOfficialDetail');
