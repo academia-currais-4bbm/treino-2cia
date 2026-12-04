@@ -1,5 +1,5 @@
-const TREINO_2CIA_BUILD='67.72.54';
-/* Treino 2ª CIA — v67.72.54 • HYROX: navegação em telas separadas */
+const TREINO_2CIA_BUILD='67.72.55';
+/* Treino 2ª CIA — v67.72.55 • HYROX: execução com cronômetro contínuo */
 
 const DATA=window.APP_DATA;
 let currentGroup="", currentListMode="group", currentExercise=null, currentSet=1, timer=90, tick=null;
@@ -853,10 +853,60 @@ function renderHyroxLevel(level){
     <div class="hyrox-run-summary"><b>${plan.run} m</b><span>corrida na esteira entre as estações</span></div>
     <ol class="hyrox-station-list">${plan.stations.map((station,i)=>`<li><span class="hyrox-station-number">${i+1}</span><span class="hyrox-station-name">${station[0]}</span><b>${station[1]}</b></li>`).join('')}</ol>
     <div class="hyrox-detail-notes">${plan.progression?`<p><b>Progressão:</b> ${plan.progression}</p>`:''}<p><b>Aquecimento:</b> bicicleta ergométrica. Não integra as oito estações.</p><p><b>Descanso:</b> não há descanso programado. O cronômetro deve permanecer contínuo, inclusive nas transições.</p><p><b>Observação:</b> cargas são individualizadas, respeitando a capacidade de cada militar.</p></div>
-    <button class="big red" type="button" disabled aria-disabled="true">EXECUÇÃO DO CIRCUITO — PRÓXIMA ETAPA</button>
+    <div class="hyrox-start-actions"><button class="big red" type="button" onclick="openHyroxExecution('${level}')">PREPARAR E INICIAR CIRCUITO</button></div>
   </div>`;
   detail.hidden=false;
+  const saved=hyroxLoadSession();
+  if(saved && saved.level===level && saved.status!=='finished') renderHyroxExecution(saved);
 }
+
+// V67.72.55 — execução HYROX isolada, persistida localmente e baseada no relógio real.
+const HYROX_SESSION_KEY='t2_hyrox_active_session_v677255';
+let hyroxTickHandle=null;
+function hyroxLoadSession(){try{return JSON.parse(localStorage.getItem(HYROX_SESSION_KEY)||'null')}catch(e){return null}}
+function hyroxSaveSession(state){try{localStorage.setItem(HYROX_SESSION_KEY,JSON.stringify(state))}catch(e){console.warn('Não foi possível salvar a sessão HYROX:',e)}}
+function hyroxFormatTime(ms){const sec=Math.max(0,Math.floor(ms/1000));const h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;return [h,m,s].map(v=>String(v).padStart(2,'0')).join(':')}
+function hyroxElapsed(state){if(!state)return 0;return Math.max(0,Number(state.elapsedBefore)||0)+(state.status==='running'?Math.max(0,Date.now()-(Number(state.segmentStartedAt)||Date.now())):0)}
+function hyroxBuildSteps(level){const plan=HYROX_LEVELS[level];if(!plan)return[];const steps=[];plan.stations.forEach((station,i)=>{steps.push({type:'run',title:'Corrida na esteira',detail:`${plan.run} m`,round:i+1});steps.push({type:'station',title:station[0],detail:station[1],round:i+1})});return steps}
+function openHyroxExecution(level){
+  const plan=HYROX_LEVELS[level];if(!plan)return;
+  const state={level,title:plan.title,steps:hyroxBuildSteps(level),stepIndex:0,status:'ready',elapsedBefore:0,segmentStartedAt:null,createdAt:Date.now()};
+  hyroxSaveSession(state);renderHyroxExecution(state);
+}
+function renderHyroxExecution(state){
+  const detail=byId('hyroxLevelDetail');if(!detail||!state)return;
+  const step=state.steps?.[state.stepIndex];
+  if(!step){renderHyroxFinished(state);return}
+  const elapsed=hyroxElapsed(state),isReady=state.status==='ready',isPaused=state.status==='paused';
+  detail.innerHTML=`<div class="card hyrox-detail-card hyrox-execution-card">
+    <div class="hyrox-detail-head"><button type="button" onclick="closeHyroxDetail()">← VOLTAR</button><span class="eyebrow">EXECUÇÃO HYROX</span></div>
+    <h3>${state.title}</h3>
+    <div class="hyrox-timer-panel"><small>TEMPO TOTAL</small><strong id="hyroxLiveTimer">${hyroxFormatTime(elapsed)}</strong><span>${isReady?'Aguardando início':isPaused?'Treino pausado':'Cronômetro em andamento'}</span></div>
+    ${isReady?'<div class="hyrox-warmup-card"><b>🚴 AQUECIMENTO</b><span>Utilize a bicicleta ergométrica antes de iniciar o circuito. O aquecimento não entra no tempo total do HYROX.</span></div>':''}
+    <div class="hyrox-progress-track"><div style="width:${Math.round((state.stepIndex/state.steps.length)*100)}%"></div></div>
+    <div class="hyrox-step-counter">ETAPA ${state.stepIndex+1} DE ${state.steps.length} • VOLTA ${step.round} DE 8</div>
+    <div class="hyrox-current-step"><span>${step.type==='run'?'🏃':'🏋️'}</span><div><small>${step.type==='run'?'CORRIDA':'ESTAÇÃO'}</small><b>${step.title}</b><strong>${step.detail}</strong></div></div>
+    <p class="hyrox-continuous-note">Sem descanso programado. O cronômetro continua durante todas as transições. Ao terminar a etapa, avance manualmente.</p>
+    <div class="hyrox-execution-controls">
+      ${isReady?'<button class="big red" type="button" onclick="hyroxStart()">CONCLUIR AQUECIMENTO E INICIAR</button>':`<button class="big ${isPaused?'red':'secondary'}" type="button" onclick="hyroxTogglePause()">${isPaused?'RETOMAR':'PAUSAR'}</button>`}
+      ${(!isReady&&!isPaused)?'<button class="big red" type="button" onclick="hyroxNextStep()">'+(state.stepIndex===state.steps.length-1?'CONCLUIR HYROX':'PRÓXIMA ETAPA →')+'</button>':''}
+    </div>
+    <button class="hyrox-abort-link" type="button" onclick="hyroxFinishEarly()">Finalizar treino</button>
+  </div>`;
+  detail.hidden=false;
+  if(state.status==='running')hyroxStartTicker();else hyroxStopTicker();
+}
+function hyroxStartTicker(){hyroxStopTicker();hyroxTickHandle=setInterval(()=>{const state=hyroxLoadSession();if(!state||state.status!=='running'){hyroxStopTicker();return}const el=byId('hyroxLiveTimer');if(el)el.textContent=hyroxFormatTime(hyroxElapsed(state));},250)}
+function hyroxStopTicker(){if(hyroxTickHandle){clearInterval(hyroxTickHandle);hyroxTickHandle=null}}
+function hyroxStart(){const s=hyroxLoadSession();if(!s||s.status!=='ready')return;s.status='running';s.segmentStartedAt=Date.now();hyroxSaveSession(s);renderHyroxExecution(s)}
+function hyroxTogglePause(){const s=hyroxLoadSession();if(!s)return;if(s.status==='running'){s.elapsedBefore=hyroxElapsed(s);s.segmentStartedAt=null;s.status='paused'}else if(s.status==='paused'){s.segmentStartedAt=Date.now();s.status='running'}else return;hyroxSaveSession(s);renderHyroxExecution(s)}
+function hyroxNextStep(){const s=hyroxLoadSession();if(!s||s.status!=='running')return;if(s.stepIndex>=s.steps.length-1){hyroxComplete();return}s.stepIndex++;hyroxSaveSession(s);renderHyroxExecution(s)}
+function hyroxComplete(early=false){const s=hyroxLoadSession();if(!s)return;s.elapsedBefore=hyroxElapsed(s);s.segmentStartedAt=null;s.status='finished';s.finishedAt=Date.now();s.finishedEarly=!!early;hyroxSaveSession(s);hyroxStopTicker();renderHyroxFinished(s)}
+function hyroxFinishEarly(){if(confirm('Deseja finalizar o HYROX agora? O tempo acumulado será mantido no resumo.'))hyroxComplete(true)}
+function renderHyroxFinished(s){const detail=byId('hyroxLevelDetail');if(!detail)return;detail.innerHTML=`<div class="card hyrox-detail-card hyrox-finished-card"><div class="hyrox-detail-head"><button type="button" onclick="closeHyroxDetail()">← VOLTAR</button><span class="eyebrow">TREINO FINALIZADO</span></div><div class="hyrox-finish-icon">🏁</div><h3>${s.title}</h3><small>TEMPO TOTAL</small><strong class="hyrox-finish-time">${hyroxFormatTime(s.elapsedBefore)}</strong><p>${s.finishedEarly?'Treino encerrado antes de completar todas as etapas.':'Parabéns! Você concluiu as oito estações e as corridas.'}</p><p class="hyrox-finish-progress">Etapas concluídas: ${Math.min(s.stepIndex+(s.finishedEarly?0:1),s.steps.length)} de ${s.steps.length}</p><button class="big red" type="button" onclick="hyroxNewSession('${s.level}')">NOVO CIRCUITO</button></div>`;detail.hidden=false}
+function hyroxNewSession(level){try{localStorage.removeItem(HYROX_SESSION_KEY)}catch(e){}openHyroxExecution(level)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){const s=hyroxLoadSession();if(s?.status==='running')hyroxStartTicker() }else hyroxStopTicker()});
+window.addEventListener('pagehide',hyroxStopTicker);
 function openHyroxCustom(){
   const choices=byId('hyroxLevelChoices'),detail=byId('hyroxLevelDetail'),custom=byId('hyroxCustomNotice');
   const intro=document.querySelector('#hyroxWorkout .hyrox-intro-card');

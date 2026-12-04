@@ -4230,3 +4230,22 @@ body.admin-modal-open{overflow:hidden}
 #hyroxWorkout .hyrox-level-detail:not([hidden]),
 #hyroxWorkout .hyrox-custom-notice:not([hidden]){display:block}
 #hyroxWorkout .hyrox-detail-card{margin-top:0;min-height:calc(100vh - 190px)}
+
+
+/* ===== V67.72.55 — execução HYROX e cronômetro contínuo ===== */
+.hyrox-execution-card{display:block;margin-top:0;padding-bottom:22px}
+.hyrox-timer-panel{display:grid;justify-items:center;gap:5px;padding:18px 12px;margin:12px 0;border:1px solid rgba(239,43,45,.4);border-radius:16px;background:linear-gradient(145deg,rgba(100,12,18,.32),#171717)}
+.hyrox-timer-panel small,.hyrox-step-counter,.hyrox-current-step small,.hyrox-finished-card>small{font-size:10px;letter-spacing:1.4px;font-weight:900;color:#ff9292}
+.hyrox-timer-panel strong{font-size:clamp(36px,10vw,52px);font-variant-numeric:tabular-nums;line-height:1.1;color:#fff}
+.hyrox-timer-panel span{font-size:12px;color:#bbb}
+.hyrox-warmup-card{display:grid;gap:6px;padding:13px;margin:12px 0;border-radius:12px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.12)}
+.hyrox-warmup-card b{color:#fff;font-size:13px}.hyrox-warmup-card span{font-size:12px;line-height:1.45;color:#ccc}
+.hyrox-progress-track{height:7px;border-radius:99px;overflow:hidden;background:#333;margin:16px 0 9px}.hyrox-progress-track>div{height:100%;background:#ed3036;border-radius:99px;transition:width .2s}
+.hyrox-step-counter{color:#aaa;margin:10px 0}
+.hyrox-current-step{display:flex;align-items:center;gap:13px;padding:17px 14px;border:1px solid rgba(239,43,45,.38);border-radius:14px;background:linear-gradient(145deg,rgba(83,12,16,.35),#171717);margin:10px 0}
+.hyrox-current-step>span{font-size:32px}.hyrox-current-step>div{display:grid;gap:5px}.hyrox-current-step b{font-size:18px;color:#fff}.hyrox-current-step strong{font-size:15px;color:#ff9999}
+.hyrox-continuous-note{font-size:12px;line-height:1.5;color:#bbb;margin:12px 0}
+.hyrox-execution-controls{display:grid;gap:9px;margin-top:15px}.hyrox-execution-controls .big{width:100%;min-height:48px}
+.hyrox-execution-controls .secondary{background:#303030;color:#fff;border:1px solid #666}
+.hyrox-abort-link{display:block;margin:14px auto 0;border:0;background:transparent;color:#aaa;text-decoration:underline;font-size:12px;padding:8px}
+.hyrox-finished-card{text-align:center;padding:24px 16px}.hyrox-finish-icon{font-size:48px;margin:15px 0}.hyrox-finish-time{display:block;font-size:42px;font-variant-numeric:tabular-nums;color:#ff8888;margin:7px 0 15px}.hyrox-finished-card p{color:#ccc;font-size:13px;line-height:1.5}.hyrox-finish-progress{margin-bottom:18px}
