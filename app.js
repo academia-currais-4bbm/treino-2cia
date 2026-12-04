@@ -1,4 +1,4 @@
-const TREINO_2CIA_BUILD='67.72.55';
+const TREINO_2CIA_BUILD='67.72.56';
 /* Treino 2ª CIA — v67.72.55 • HYROX: execução com cronômetro contínuo */
 
 const DATA=window.APP_DATA;
@@ -833,20 +833,21 @@ function openHyroxWorkout(){
   saveNavigationState('hyroxWorkout');
 }
 function closeHyroxDetail(){
-  const choices=byId('hyroxLevelChoices'),detail=byId('hyroxLevelDetail'),custom=byId('hyroxCustomNotice');
+  const choices=byId('hyroxLevelChoices'),detail=byId('hyroxLevelDetail'),custom=byId('hyroxCustomNotice'),official=byId('hyroxOfficialDetail');
   const intro=document.querySelector('#hyroxWorkout .hyrox-intro-card');
   if(intro)intro.hidden=false;
   if(choices)choices.hidden=false;
   if(detail){detail.hidden=true;detail.innerHTML=''}
+  if(official){official.hidden=true;official.innerHTML=''}
   if(custom)custom.hidden=true;
 }
 function renderHyroxLevel(level){
   const plan=HYROX_LEVELS[level];if(!plan)return;
-  const choices=byId('hyroxLevelChoices'),detail=byId('hyroxLevelDetail'),custom=byId('hyroxCustomNotice');
+  const choices=byId('hyroxLevelChoices'),detail=byId('hyroxLevelDetail'),custom=byId('hyroxCustomNotice'),official=byId('hyroxOfficialDetail');
   const intro=document.querySelector('#hyroxWorkout .hyrox-intro-card');
   if(!detail)return;
   if(intro)intro.hidden=true;
-  if(choices)choices.hidden=true;if(custom)custom.hidden=true;
+  if(choices)choices.hidden=true;if(custom)custom.hidden=true;if(official)official.hidden=true;
   detail.innerHTML=`<div class="card hyrox-detail-card">
     <div class="hyrox-detail-head"><button type="button" onclick="closeHyroxDetail()">← VOLTAR</button><span class="eyebrow">CIRCUITO PREDEFINIDO</span></div>
     <h3>${plan.title}</h3>
@@ -907,11 +908,40 @@ function renderHyroxFinished(s){const detail=byId('hyroxLevelDetail');if(!detail
 function hyroxNewSession(level){try{localStorage.removeItem(HYROX_SESSION_KEY)}catch(e){}openHyroxExecution(level)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){const s=hyroxLoadSession();if(s?.status==='running')hyroxStartTicker() }else hyroxStopTicker()});
 window.addEventListener('pagehide',hyroxStopTicker);
+function openHyroxOfficial(){
+  const choices=byId('hyroxLevelChoices'),detail=byId('hyroxLevelDetail'),custom=byId('hyroxCustomNotice'),official=byId('hyroxOfficialDetail');
+  const intro=document.querySelector('#hyroxWorkout .hyrox-intro-card');
+  if(!official)return;
+  if(intro)intro.hidden=true;
+  if(choices)choices.hidden=true;
+  if(detail){detail.hidden=true;detail.innerHTML=''}
+  if(custom)custom.hidden=true;
+  const stations=[
+    ['SkiErg','1.000 m','Não disponível na academia'],
+    ['Sled Push','4 × 12,5 m (50 m)','Open feminino: 102 kg • Open masculino/Women Pro: 152 kg • Men Pro: 202 kg'],
+    ['Sled Pull','4 × 12,5 m (50 m)','Open feminino: 78 kg • Open masculino/Women Pro: 103 kg • Men Pro: 153 kg'],
+    ['Burpee Broad Jumps','80 m','Saltos em distância após cada burpee'],
+    ['Remo ergométrico','1.000 m','Equipamento disponível na academia'],
+    ['Farmers Carry','200 m','Open feminino: 2 × 16 kg • Open masculino/Women Pro: 2 × 24 kg • Men Pro: 2 × 32 kg'],
+    ['Sandbag Lunges','100 m','Open feminino: 10 kg • Open masculino/Women Pro: 20 kg • Men Pro: 30 kg'],
+    ['Wall Balls','100 repetições','Open feminino: 4 kg • Open masculino/Women Pro: 6 kg • Men Pro: 9 kg']
+  ];
+  official.innerHTML=`<div class="card hyrox-detail-card hyrox-official-card">
+    <div class="hyrox-detail-head"><button type="button" onclick="closeHyroxDetail()">← VOLTAR</button><span class="eyebrow">REFERÊNCIA DA COMPETIÇÃO</span></div>
+    <h3>HYROX OFICIAL</h3><p class="hyrox-official-season">Singles • Temporada 2026/27</p>
+    <div class="hyrox-official-summary"><b>8 km de corrida</b><span>8 trechos de 1 km, cada um seguido pela estação correspondente, na ordem oficial.</span></div>
+    <ol class="hyrox-station-list">${stations.map((x,i)=>`<li><span class="hyrox-station-number">${i+1}</span><span class="hyrox-station-name">${x[0]}<small>${x[2]}</small></span><b>${x[1]}</b></li>`).join('')}</ol>
+    <div class="hyrox-detail-notes"><p><b>Divisões individuais:</b> Women Open, Men Open, Women Pro e Men Pro. Women Pro utiliza as cargas de Men Open.</p><p><b>Atenção:</b> esta tela é informativa. A academia não possui SkiErg, trenó, kettlebells, sandbag ou estrutura de Wall Ball. Portanto, não é possível realizar aqui uma simulação integral equivalente à prova oficial.</p><p>As cargas e distâncias são referências da temporada indicada e podem ser atualizadas pela organização.</p></div>
+    <a class="hyrox-rulebook-link" href="https://maintain.hyrox.com/rulebooks/HYROX_RulebookSingles_EN.pdf" target="_blank" rel="noopener">CONSULTAR REGULAMENTO OFICIAL (PDF) ↗</a>
+  </div>`;
+  official.hidden=false;
+}
+
 function openHyroxCustom(){
-  const choices=byId('hyroxLevelChoices'),detail=byId('hyroxLevelDetail'),custom=byId('hyroxCustomNotice');
+  const choices=byId('hyroxLevelChoices'),detail=byId('hyroxLevelDetail'),custom=byId('hyroxCustomNotice'),official=byId('hyroxOfficialDetail');
   const intro=document.querySelector('#hyroxWorkout .hyrox-intro-card');
   if(intro)intro.hidden=true;
-  if(choices)choices.hidden=true;if(detail){detail.hidden=true;detail.innerHTML=''}if(custom)custom.hidden=false;
+  if(choices)choices.hidden=true;if(detail){detail.hidden=true;detail.innerHTML=''}if(official){official.hidden=true;official.innerHTML=''}if(custom)custom.hidden=false;
 }
 
 

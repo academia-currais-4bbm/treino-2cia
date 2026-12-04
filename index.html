@@ -217,16 +217,18 @@
     <div class="card hyrox-intro-card">
       <span class="eyebrow">TREINO HÍBRIDO • 2ª CIA / 4º BBM</span>
       <h3>Escolha seu desafio</h3>
-      <p>Oito estações intercaladas com corrida na esteira. A bicicleta será utilizada somente no aquecimento e o remo permanece como estação.</p>
-      <div class="hyrox-rules"><span>⏱ Cronômetro contínuo</span><span>↔ Sem descanso programado</span><span>🏃 Corrida entre estações</span></div>
+      <p>Escolha entre os circuitos adaptados para a academia, consulte o formato oficial da competição ou monte seu próprio circuito com exercícios do catálogo HYROX.</p>
+      <div class="hyrox-rules"><span>⏱ Cronômetro contínuo</span><span>↔ Sem descanso programado</span><span>🏃 Corrida entre estações</span></div><div class="hyrox-adapted-note"><b>HYROX ADAPTADO – TREINO EM ACADEMIA</b><p>Os níveis iniciante, intermediário e avançado são adaptações para os equipamentos disponíveis na academia. Mantêm a proposta de treinamento híbrido, mas não representam integralmente a prova oficial HYROX.</p></div>
     </div>
     <div id="hyroxLevelChoices" class="hyrox-choice-grid">
       <button class="hyrox-choice" type="button" onclick="renderHyroxLevel('beginner')"><span class="hyrox-choice-icon">🟢</span><span><b>HYROX INICIANTE</b><small>Primeiro contato com o formato híbrido</small></span><span class="hyrox-chevron">›</span></button>
       <button class="hyrox-choice" type="button" onclick="renderHyroxLevel('intermediate')"><span class="hyrox-choice-icon">🟡</span><span><b>HYROX INTERMEDIÁRIO</b><small>Maior volume de corrida e estações</small></span><span class="hyrox-chevron">›</span></button>
       <button class="hyrox-choice" type="button" onclick="renderHyroxLevel('advanced')"><span class="hyrox-choice-icon">🔴</span><span><b>HYROX AVANÇADO</b><small>Desafio de maior volume</small></span><span class="hyrox-chevron">›</span></button>
-      <button class="hyrox-choice hyrox-custom-choice" type="button" onclick="openHyroxCustom()"><span class="hyrox-choice-icon">🛠️</span><span><b>MONTAR MEU PRÓPRIO HYROX</b><small>Configuração personalizada do circuito</small></span><span class="hyrox-chevron">›</span></button>
+      <button class="hyrox-choice hyrox-official-choice" type="button" onclick="openHyroxOfficial()"><span class="hyrox-choice-icon">🏆</span><span><b>HYROX OFICIAL</b><small>Formato Singles • temporada 2026/27</small></span><span class="hyrox-chevron">›</span></button>
+      <button class="hyrox-choice hyrox-custom-choice" type="button" onclick="openHyroxCustom()"><span class="hyrox-choice-icon">🛠️</span><span><b>MONTAR MEU PRÓPRIO HYROX</b><small>Use somente exercícios cadastrados na categoria HYROX</small></span><span class="hyrox-chevron">›</span></button>
     </div>
     <div id="hyroxLevelDetail" class="hyrox-level-detail" hidden></div>
+    <div id="hyroxOfficialDetail" class="hyrox-level-detail" hidden></div>
     <div id="hyroxCustomNotice" class="card hyrox-custom-notice" hidden>
       <div class="hyrox-detail-head"><button type="button" onclick="closeHyroxDetail()">← VOLTAR</button><span class="eyebrow">HYROX PERSONALIZADO</span></div>
       <h3>Monte seu próprio HYROX</h3>
