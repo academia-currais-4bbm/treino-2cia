@@ -1,5 +1,5 @@
-const TREINO_2CIA_BUILD='67.72.60';
-/* Treino 2ª CIA — v67.72.60 • correção de navegação e restauração HYROX */
+const TREINO_2CIA_BUILD='67.72.62';
+/* Treino 2ª CIA — v67.72.62 • correção de navegação e restauração HYROX */
 
 const DATA=window.APP_DATA;
 let currentGroup="", currentListMode="group", currentExercise=null, currentSet=1, timer=90, tick=null;
@@ -817,9 +817,9 @@ function openWorkoutChooser(){
   updateServiceChoiceUI();
   showView('workoutChooser');
 }
-// ===== V67.72.60 — navegação interna e restauração de rotas HYROX =====
-const HYROX_NAV_STATE_KEY='t2_hyrox_nav_state_v677260';
-const HYROX_NAV_STACK_KEY='t2_hyrox_nav_stack_v677260';
+// ===== V67.72.62 — navegação interna e restauração de rotas HYROX =====
+const HYROX_NAV_STATE_KEY='t2_hyrox_nav_state_v677261';
+const HYROX_NAV_STACK_KEY='t2_hyrox_nav_stack_v677261';
 let hyroxCurrentRoute={screen:'menu',level:null};
 let hyroxRestoringRoute=false;
 function hyroxReadRoute(){
@@ -954,7 +954,7 @@ function renderHyroxExecution(state){
     <p class="hyrox-continuous-note">Sem descanso programado. O cronômetro continua durante todas as transições. Ao terminar a etapa, avance manualmente.</p>
     <div class="hyrox-execution-controls">
       ${isReady?'<button class="big red" type="button" onclick="hyroxStart()">CONCLUIR AQUECIMENTO E INICIAR</button>':`<button class="big ${isPaused?'red':'secondary'}" type="button" onclick="hyroxTogglePause()">${isPaused?'RETOMAR':'PAUSAR'}</button>`}
-      ${(!isReady&&!isPaused)?'<button class="big red" type="button" onclick="hyroxNextStep()">'+(state.stepIndex===state.steps.length-1?'CONCLUIR HYROX':'PRÓXIMA ETAPA →')+'</button>':''}
+      ${(['running','paused'].includes(state.status))?`<div class="hyrox-step-nav ${state.level==='custom'?'hyrox-custom-step-nav':''}"><button class="big secondary" type="button" onclick="hyroxPreviousStep()" ${state.stepIndex===0?'disabled':''}>← ETAPA ANTERIOR</button>${!isPaused?`<button class="big red" type="button" onclick="hyroxNextStep()">${state.stepIndex===state.steps.length-1?'CONCLUIR HYROX':'PRÓXIMA ETAPA →'}</button>`:''}</div>`:''}
     </div>
     <button class="hyrox-abort-link" type="button" onclick="hyroxFinishEarly()">Finalizar treino</button>
   </div>`;
@@ -965,6 +965,7 @@ function hyroxStartTicker(){hyroxStopTicker();hyroxTickHandle=setInterval(()=>{c
 function hyroxStopTicker(){if(hyroxTickHandle){clearInterval(hyroxTickHandle);hyroxTickHandle=null}}
 function hyroxStart(){const s=hyroxLoadSession();if(!s||s.status!=='ready')return;s.status='running';s.segmentStartedAt=Date.now();hyroxSaveSession(s);renderHyroxExecution(s)}
 function hyroxTogglePause(){const s=hyroxLoadSession();if(!s)return;if(s.status==='running'){s.elapsedBefore=hyroxElapsed(s);s.segmentStartedAt=null;s.status='paused'}else if(s.status==='paused'){s.segmentStartedAt=Date.now();s.status='running'}else return;hyroxSaveSession(s);renderHyroxExecution(s)}
+function hyroxPreviousStep(){const s=hyroxLoadSession();if(!s||!['running','paused'].includes(s.status)||s.stepIndex<=0)return;s.stepIndex--;hyroxSaveSession(s);renderHyroxExecution(s)}
 function hyroxNextStep(){const s=hyroxLoadSession();if(!s||s.status!=='running')return;if(s.stepIndex>=s.steps.length-1){hyroxComplete();return}s.stepIndex++;hyroxSaveSession(s);renderHyroxExecution(s)}
 function hyroxComplete(early=false){const s=hyroxLoadSession();if(!s)return;s.elapsedBefore=hyroxElapsed(s);s.segmentStartedAt=null;s.status='finished';s.finishedAt=Date.now();s.finishedEarly=!!early;hyroxSaveSession(s);hyroxStopTicker();renderHyroxFinished(s)}
 function hyroxFinishEarly(){if(confirm('Deseja finalizar o HYROX agora? O tempo acumulado será mantido no resumo.'))hyroxComplete(true)}
@@ -1057,7 +1058,7 @@ function hyroxSaveCustomCircuit(){
  if(stations.some(x=>!Number.isFinite(x.amount)||x.amount<1||x.amount>2000)){alert('Confira as quantidades das estações.');return}
  const list=hyroxReadList(HYROX_CUSTOM_KEY);list.push({id:Date.now(),name,run,stations,createdAt:Date.now()});hyroxWriteList(HYROX_CUSTOM_KEY,list);renderHyroxCustomHome();
 }
-function hyroxStartSaved(index){const x=hyroxReadList(HYROX_CUSTOM_KEY)[index];if(!x)return;const choices=byId('hyroxLevelChoices'),detail=byId('hyroxLevelDetail'),custom=byId('hyroxCustomNotice'),intro=document.querySelector('#hyroxWorkout .hyrox-intro-card');if(intro)intro.hidden=true;if(choices)choices.hidden=true;if(custom)custom.hidden=true;if(detail){detail.hidden=false;detail.innerHTML=''}HYROX_LEVELS.custom={title:x.name,run:x.run,stations:x.stations.map(s=>[s.name,s.detail])};openHyroxExecution('custom')}
+function hyroxStartSaved(index){const x=hyroxReadList(HYROX_CUSTOM_KEY)[index];if(!x)return;const choices=byId('hyroxLevelChoices'),detail=byId('hyroxLevelDetail'),custom=byId('hyroxCustomNotice'),intro=document.querySelector('#hyroxWorkout .hyrox-intro-card');if(intro)intro.hidden=true;if(choices)choices.hidden=true;if(custom)custom.hidden=true;if(detail){detail.hidden=false;detail.innerHTML=''}HYROX_LEVELS.custom={title:x.name,run:x.run,stations:(Array.isArray(x.stations)?x.stations:[]).map(s=>[s.name,s.detail])};openHyroxExecution('custom')}
 function hyroxDeleteSaved(index){if(!confirm('Excluir este circuito salvo?'))return;const list=hyroxReadList(HYROX_CUSTOM_KEY);list.splice(index,1);hyroxWriteList(HYROX_CUSTOM_KEY,list);renderHyroxCustomHome()}
 function renderHyroxManualForm(){
  hyroxEnterRoute({screen:'manual',level:null});

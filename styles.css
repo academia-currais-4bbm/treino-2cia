@@ -4250,6 +4250,8 @@ body.admin-modal-open{overflow:hidden}
 .hyrox-continuous-note{font-size:12px;line-height:1.5;color:#bbb;margin:12px 0}
 .hyrox-execution-controls{display:grid;gap:9px;margin-top:15px}.hyrox-execution-controls .big{width:100%;min-height:48px}
 .hyrox-execution-controls .secondary{background:#303030;color:#fff;border:1px solid #666}
+.hyrox-step-nav{display:grid;grid-template-columns:1fr 1fr;gap:9px}.hyrox-step-nav .big:disabled{opacity:.38;cursor:not-allowed}
+@media(max-width:420px){.hyrox-step-nav{grid-template-columns:1fr}}
 .hyrox-abort-link{display:block;margin:14px auto 0;border:0;background:transparent;color:#aaa;text-decoration:underline;font-size:12px;padding:8px}
 .hyrox-finished-card{text-align:center;padding:24px 16px}.hyrox-finish-icon{font-size:48px;margin:15px 0}.hyrox-finish-time{display:block;font-size:42px;font-variant-numeric:tabular-nums;color:#ff8888;margin:7px 0 15px}.hyrox-finished-card p{color:#ccc;font-size:13px;line-height:1.5}.hyrox-finish-progress{margin-bottom:18px}
 
