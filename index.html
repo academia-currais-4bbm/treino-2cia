@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#8b0000">
 <title>Treino 2ª CIA</title>
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="styles.css?v=677246">
+<link rel="stylesheet" href="styles.css?v=677253">
 </head>
 <body><div id="prToast" class="pr-toast"></div>
 <div id="appUpdateToast" class="app-update-toast" role="status" aria-live="polite" aria-hidden="true">
@@ -206,9 +206,31 @@
         <span class="workout-type-icon">❤️</span><b>CARDIO</b>
         <small>Corrida ao ar livre, esteira, bicicleta, remo ou natação</small>
       </button>
-      <button class="workout-type-card hyrox-type-card" type="button" onclick="alert('A categoria Treino Híbrido - Hyrox será configurada na próxima etapa.')">
+      <button class="workout-type-card hyrox-type-card" type="button" onclick="openHyroxWorkout()">
         <span class="workout-type-icon">🏁</span><b>TREINO HÍBRIDO - HYROX</b>
       </button>
+    </div>
+  </section>
+
+  <section id="hyroxWorkout" class="view">
+    <div class="bar"><button type="button" onclick="appBack('workoutChooser',openWorkoutChooser)">←</button><h2>Treino Híbrido – HYROX</h2></div>
+    <div class="card hyrox-intro-card">
+      <span class="eyebrow">TREINO HÍBRIDO • 2ª CIA / 4º BBM</span>
+      <h3>Escolha seu desafio</h3>
+      <p>Oito estações intercaladas com corrida na esteira. A bicicleta será utilizada somente no aquecimento e o remo permanece como estação.</p>
+      <div class="hyrox-rules"><span>⏱ Cronômetro contínuo</span><span>↔ Sem descanso programado</span><span>🏃 Corrida entre estações</span></div>
+    </div>
+    <div id="hyroxLevelChoices" class="hyrox-choice-grid">
+      <button class="hyrox-choice" type="button" onclick="renderHyroxLevel('beginner')"><span class="hyrox-choice-icon">🟢</span><span><b>HYROX INICIANTE</b><small>Primeiro contato com o formato híbrido</small></span><span class="hyrox-chevron">›</span></button>
+      <button class="hyrox-choice" type="button" onclick="renderHyroxLevel('intermediate')"><span class="hyrox-choice-icon">🟡</span><span><b>HYROX INTERMEDIÁRIO</b><small>Maior volume de corrida e estações</small></span><span class="hyrox-chevron">›</span></button>
+      <button class="hyrox-choice" type="button" onclick="renderHyroxLevel('advanced')"><span class="hyrox-choice-icon">🔴</span><span><b>HYROX AVANÇADO</b><small>Desafio de maior volume</small></span><span class="hyrox-chevron">›</span></button>
+      <button class="hyrox-choice hyrox-custom-choice" type="button" onclick="openHyroxCustom()"><span class="hyrox-choice-icon">🛠️</span><span><b>MONTAR MEU PRÓPRIO HYROX</b><small>Configuração personalizada do circuito</small></span><span class="hyrox-chevron">›</span></button>
+    </div>
+    <div id="hyroxLevelDetail" class="hyrox-level-detail" hidden></div>
+    <div id="hyroxCustomNotice" class="card hyrox-custom-notice" hidden>
+      <div class="hyrox-detail-head"><button type="button" onclick="closeHyroxDetail()">← VOLTAR</button><span class="eyebrow">HYROX PERSONALIZADO</span></div>
+      <h3>Monte seu próprio HYROX</h3>
+      <p>A opção personalizada já está prevista no projeto. A configuração de seleção das estações, volumes e salvamento será desenvolvida na próxima etapa, sem presumir regras que ainda não foram confirmadas.</p>
     </div>
   </section>
 
@@ -1117,8 +1139,8 @@
 
 <script src="cloud-config.js?v=67.7"></script>
 <script src="data.js?v=677233"></script>
-<script src="app.js?v=677250"></script>
-<div id="buildVersion" style="display:none">v67.72.52</div>
+<script src="app.js?v=677253"></script>
+<div id="buildVersion" style="display:none">v67.72.53</div>
 
 <div id="exerciseAdjustModal" class="exercise-adjust-modal" hidden><div class="exercise-adjust-backdrop" onclick="window.closeExerciseAdjust()"></div><section class="exercise-adjust-sheet" role="dialog" aria-modal="true"><div class="exercise-adjust-head"><div><small>AJUSTES DURANTE O TREINO</small><h3 id="exerciseAdjustTitle">Exercício</h3></div><button type="button" class="exercise-adjust-close" onclick="window.closeExerciseAdjust()">×</button></div><div class="exercise-adjust-grid"><label>Séries<input id="exerciseAdjustSets" type="number" min="1" max="20" inputmode="numeric"></label><label>Descanso (seg)<input id="exerciseAdjustRest" type="number" min="0" max="600" step="5" inputmode="numeric"></label></div><div class="exercise-adjust-quick"><button type="button" onclick="window.adjustExerciseSets(-1)">− 1 SÉRIE</button><button type="button" onclick="window.adjustExerciseSets(1)">+ 1 SÉRIE</button></div><button type="button" class="big exercise-change-open" onclick="window.openExerciseChange()">⇄ TROCAR EXERCÍCIO</button>
     <button type="button" class="big red exercise-adjust-save" onclick="window.saveExerciseAdjust()">SALVAR AJUSTES</button><p class="exercise-adjust-note">Os ajustes valem para esta execução e não alteram o Ranking.</p></section></div>

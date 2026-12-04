@@ -1,5 +1,5 @@
-const TREINO_2CIA_BUILD='67.71.5';
-/* Treino 2ª CIA — v67.71.6 */
+const TREINO_2CIA_BUILD='67.72.53';
+/* Treino 2ª CIA — v67.72.53 • HYROX etapa 1 */
 
 const DATA=window.APP_DATA;
 let currentGroup="", currentListMode="group", currentExercise=null, currentSet=1, timer=90, tick=null;
@@ -814,6 +814,50 @@ function openWorkoutChooser(){
   updateServiceChoiceUI();
   showView('workoutChooser');
 }
+// ===== V67.72.53 — HYROX: seleção de modalidade e consulta dos circuitos =====
+const HYROX_LEVELS={
+  beginner:{title:'HYROX INICIANTE',run:200,progression:'Pode iniciar com 4 estações e progredir gradualmente até completar as 8.',stations:[
+    ['Puxada na polia alta','15 repetições'],['Leg press 45°','15 repetições'],['Remada na polia baixa','15 repetições'],['Burpee com salto à frente','5 repetições'],['Remo ergométrico','250 m'],["Farmer’s Walk com halteres",'20 m'],['Avanço com halteres ou barra','10 passos'],['Thruster com halteres','8 repetições']
+  ]},
+  intermediate:{title:'HYROX INTERMEDIÁRIO',run:400,stations:[
+    ['Puxada na polia alta','30 repetições'],['Leg press 45°','25 repetições'],['Remada na polia baixa','30 repetições'],['Burpee com salto à frente','10 repetições'],['Remo ergométrico','500 m'],["Farmer’s Walk com halteres",'50 m'],['Avanço com halteres ou barra','20 passos'],['Thruster com halteres','15 repetições']
+  ]},
+  advanced:{title:'HYROX AVANÇADO',run:625,stations:[
+    ['Puxada na polia alta','50 repetições'],['Leg press 45°','40 repetições'],['Remada na polia baixa','50 repetições'],['Burpee com salto à frente','40 repetições'],['Remo ergométrico','1.000 m'],["Farmer’s Walk com halteres",'200 m'],['Avanço com halteres ou barra','100 m'],['Thruster com halteres','60 repetições']
+  ]}
+};
+function openHyroxWorkout(){
+  if(!requireServiceChoice())return;
+  closeHyroxDetail();
+  showView('hyroxWorkout');
+  saveNavigationState('hyroxWorkout');
+}
+function closeHyroxDetail(){
+  const choices=byId('hyroxLevelChoices'),detail=byId('hyroxLevelDetail'),custom=byId('hyroxCustomNotice');
+  if(choices)choices.hidden=false;
+  if(detail){detail.hidden=true;detail.innerHTML=''}
+  if(custom)custom.hidden=true;
+}
+function renderHyroxLevel(level){
+  const plan=HYROX_LEVELS[level];if(!plan)return;
+  const choices=byId('hyroxLevelChoices'),detail=byId('hyroxLevelDetail'),custom=byId('hyroxCustomNotice');
+  if(!detail)return;
+  if(choices)choices.hidden=true;if(custom)custom.hidden=true;
+  detail.innerHTML=`<div class="card hyrox-detail-card">
+    <div class="hyrox-detail-head"><button type="button" onclick="closeHyroxDetail()">← VOLTAR</button><span class="eyebrow">CIRCUITO PREDEFINIDO</span></div>
+    <h3>${plan.title}</h3>
+    <div class="hyrox-run-summary"><b>${plan.run} m</b><span>corrida na esteira entre as estações</span></div>
+    <ol class="hyrox-station-list">${plan.stations.map((station,i)=>`<li><span class="hyrox-station-number">${i+1}</span><span class="hyrox-station-name">${station[0]}</span><b>${station[1]}</b></li>`).join('')}</ol>
+    <div class="hyrox-detail-notes">${plan.progression?`<p><b>Progressão:</b> ${plan.progression}</p>`:''}<p><b>Aquecimento:</b> bicicleta ergométrica. Não integra as oito estações.</p><p><b>Descanso:</b> não há descanso programado. O cronômetro deve permanecer contínuo, inclusive nas transições.</p><p><b>Observação:</b> cargas são individualizadas, respeitando a capacidade de cada militar.</p></div>
+    <button class="big red" type="button" disabled aria-disabled="true">EXECUÇÃO DO CIRCUITO — PRÓXIMA ETAPA</button>
+  </div>`;
+  detail.hidden=false;
+}
+function openHyroxCustom(){
+  const choices=byId('hyroxLevelChoices'),detail=byId('hyroxLevelDetail'),custom=byId('hyroxCustomNotice');
+  if(choices)choices.hidden=true;if(detail){detail.hidden=true;detail.innerHTML=''}if(custom)custom.hidden=false;
+}
+
 function setWorkoutServiceDay(value){
   v66WorkoutServiceDay=!!value;
   sessionStorage.setItem(V66_SERVICE_KEY,v66WorkoutServiceDay?'1':'0');
