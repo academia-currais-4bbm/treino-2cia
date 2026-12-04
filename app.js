@@ -1,4 +1,4 @@
-const TREINO_2CIA_BUILD='67.72.57';
+const TREINO_2CIA_BUILD='67.72.58';
 /* Treino 2ª CIA — v67.72.55 • HYROX: execução com cronômetro contínuo */
 
 const DATA=window.APP_DATA;
@@ -940,12 +940,102 @@ function openHyroxOfficial(){
 // v67.72.57 — expõe explicitamente a ação chamada pelo botão inline HYROX OFICIAL.
 window.openHyroxOfficial=openHyroxOfficial;
 
+
+// V67.72.58 — Montador de HYROX personalizado: catálogo fechado, salvamento local e execução no cronômetro existente.
+const HYROX_CUSTOM_KEY='t2_hyrox_custom_workouts_v677258';
+const HYROX_CUSTOM_CATALOG=[
+  {name:'Puxada na polia alta',kind:'reps',unit:'repetições',min:5,max:100,step:5,base:15},
+  {name:'Leg press 45°',kind:'reps',unit:'repetições',min:5,max:100,step:5,base:15},
+  {name:'Remada na polia baixa',kind:'reps',unit:'repetições',min:5,max:100,step:5,base:15},
+  {name:'Burpee com salto à frente',kind:'reps',unit:'repetições',min:1,max:100,step:1,base:5},
+  {name:'Remo ergométrico',kind:'distance',unit:'metros',min:100,max:3000,step:50,base:250},
+  {name:'Farmer’s Walk com halteres',kind:'distance',unit:'metros',min:10,max:500,step:10,base:20},
+  {name:'Avanço com halteres ou barra',kind:'distance',unit:'metros',min:5,max:300,step:5,base:10},
+  {name:'Thruster com halteres',kind:'reps',unit:'repetições',min:5,max:100,step:5,base:8}
+];
+let hyroxCustomDraft=[];
+function hyroxEscapeHtml(v){return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;')}
+function hyroxCustomReadSaved(){try{const v=JSON.parse(localStorage.getItem(HYROX_CUSTOM_KEY)||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}}
+function hyroxCustomSaveAll(items){try{localStorage.setItem(HYROX_CUSTOM_KEY,JSON.stringify(items));return true}catch(e){alert('Não foi possível salvar neste aparelho. Verifique o espaço disponível.');return false}}
+function hyroxCustomDefaults(){
+  return HYROX_CUSTOM_CATALOG.map((x,i)=>({id:i,selected:true,value:x.base}));
+}
 function openHyroxCustom(){
   const choices=byId('hyroxLevelChoices'),detail=byId('hyroxLevelDetail'),custom=byId('hyroxCustomNotice'),official=byId('hyroxOfficialDetail');
   const intro=document.querySelector('#hyroxWorkout .hyrox-intro-card');
   if(intro)intro.hidden=true;
-  if(choices)choices.hidden=true;if(detail){detail.hidden=true;detail.innerHTML=''}if(official){official.hidden=true;official.innerHTML=''}if(custom)custom.hidden=false;
+  if(choices)choices.hidden=true;
+  if(detail){detail.hidden=true;detail.innerHTML=''}
+  if(official){official.hidden=true;official.innerHTML=''}
+  if(custom){custom.hidden=false;hyroxCustomDraft=hyroxCustomDefaults();renderHyroxCustomBuilder()}
 }
+function renderHyroxCustomBuilder(){
+  const root=byId('hyroxCustomNotice');if(!root)return;
+  const saved=hyroxCustomReadSaved();
+  root.innerHTML=`<div class="hyrox-detail-head"><button type="button" onclick="closeHyroxDetail()">← VOLTAR</button><span class="eyebrow">HYROX PERSONALIZADO</span></div>
+    <h3>Monte seu próprio HYROX</h3>
+    <p class="hyrox-custom-help">Escolha as estações disponíveis no catálogo HYROX, organize a sequência e defina os volumes. A corrida será intercalada automaticamente entre as estações.</p>
+    <label class="hyrox-custom-field">Nome do circuito<input id="hyroxCustomName" maxlength="40" value="Meu HYROX"></label>
+    <label class="hyrox-custom-field">Distância de corrida entre estações (m)<input id="hyroxCustomRun" type="number" min="200" max="1000" step="50" value="200"></label>
+    <div class="hyrox-custom-section-title">ESTAÇÕES DISPONÍVEIS <small>Selecione de 4 a 8</small></div>
+    <div id="hyroxCustomStationList" class="hyrox-custom-station-list">${hyroxCustomDraft.map((x)=>hyroxCustomStationMarkup(x)).join('')}</div>
+    <div class="hyrox-custom-actions"><button class="big secondary" type="button" onclick="hyroxCustomPreview()">VISUALIZAR CIRCUITO</button><button class="big red" type="button" onclick="hyroxCustomSave()">SALVAR MEU HYROX</button></div>
+    <div id="hyroxCustomSavedList" class="hyrox-custom-saved-list">${saved.length?`<h4>CIRCUITOS SALVOS</h4>${saved.map((x,i)=>`<div class="hyrox-custom-saved-row"><span>${hyroxEscapeHtml(x.name)}</span><button type="button" onclick="hyroxCustomLoadSaved(${i})">ABRIR</button><button type="button" onclick="hyroxCustomDeleteSaved(${i})">EXCLUIR</button></div>`).join('')}`:'<p>Nenhum circuito salvo neste aparelho.</p>'}</div>
+    <div id="hyroxCustomPreview" class="hyrox-custom-preview" hidden></div>`;
+}
+function hyroxCustomStationMarkup(item){
+  const x=HYROX_CUSTOM_CATALOG[item.id];if(!x)return'';
+  const checked=item.selected?'checked':'';
+  return `<div class="hyrox-custom-station" data-station="${item.id}">
+    <label class="hyrox-custom-check"><input type="checkbox" ${checked} onchange="hyroxCustomToggle(${item.id},this.checked)"><b>${x.name}</b></label>
+    <div class="hyrox-custom-volume"><label>${x.unit}<input type="number" min="${x.min}" max="${x.max}" step="${x.step}" value="${item.value}" onchange="hyroxCustomSetValue(${item.id},this.value)" ${item.selected?'':'disabled'}></label>
+      <div class="hyrox-custom-order"><button type="button" onclick="hyroxCustomMove(${item.id},-1)" aria-label="Mover para cima">↑</button><button type="button" onclick="hyroxCustomMove(${item.id},1)" aria-label="Mover para baixo">↓</button></div></div></div>`;
+}
+function hyroxCustomToggle(id,checked){const x=hyroxCustomDraft.find(v=>v.id===id);if(x)x.selected=!!checked;renderHyroxCustomStationList()}
+function hyroxCustomSetValue(id,value){const x=hyroxCustomDraft.find(v=>v.id===id);if(!x)return;const c=HYROX_CUSTOM_CATALOG[id];x.value=Math.max(c.min,Math.min(c.max,Number(value)||c.base));}
+function renderHyroxCustomStationList(){const el=byId('hyroxCustomStationList');if(el)el.innerHTML=hyroxCustomDraft.map(x=>hyroxCustomStationMarkup(x)).join('')}
+function hyroxCustomMove(id,dir){const i=hyroxCustomDraft.findIndex(x=>x.id===id);if(i<0)return;const j=i+dir;if(j<0||j>=hyroxCustomDraft.length)return;[hyroxCustomDraft[i],hyroxCustomDraft[j]]=[hyroxCustomDraft[j],hyroxCustomDraft[i]];renderHyroxCustomStationList()}
+function hyroxCustomCollect(){
+  const selected=hyroxCustomDraft.filter(x=>x.selected);
+  if(selected.length<4||selected.length>8){alert('Selecione entre 4 e 8 estações.');return null}
+  const run=Number(byId('hyroxCustomRun')?.value);
+  if(!Number.isFinite(run)||run<200||run>1000||run%50!==0){alert('A corrida deve ser de 200 a 1.000 metros, em intervalos de 50 metros.');return null}
+  const stations=selected.map(item=>{const c=HYROX_CUSTOM_CATALOG[item.id];const value=Math.max(c.min,Math.min(c.max,Number(item.value)||c.base));return{id:item.id,name:c.name,value,unit:c.unit,kind:c.kind}});
+  return{name:(byId('hyroxCustomName')?.value||'Meu HYROX').trim().slice(0,40)||'Meu HYROX',run,stations};
+}
+function hyroxCustomSteps(plan){const steps=[];plan.stations.forEach((s,i)=>{steps.push({type:'run',title:'Corrida na esteira',detail:plan.run+' m',round:i+1});steps.push({type:'station',title:s.name,detail:s.value+' '+s.unit,round:i+1})});return steps}
+function hyroxCustomPreview(){
+  const plan=hyroxCustomCollect();if(!plan)return;
+  const el=byId('hyroxCustomPreview');if(!el)return;
+  el.hidden=false;
+  el.innerHTML=`<h4>PRÉVIA — ${hyroxEscapeHtml(plan.name)}</h4><p>Corrida de ${plan.run} m antes de cada estação • ${plan.stations.length} estações • sem descanso programado.</p><ol class="hyrox-station-list">${plan.stations.map((s,i)=>`<li><span class="hyrox-station-number">${i+1}</span><span class="hyrox-station-name">${hyroxEscapeHtml(s.name)}</span><b>${s.value} ${s.unit}</b></li>`).join('')}</ol><button class="big red" type="button" onclick="hyroxCustomStart()">INICIAR ESTE CIRCUITO</button>`;
+}
+function hyroxCustomSave(){
+  const plan=hyroxCustomCollect();if(!plan)return;
+  const saved=hyroxCustomReadSaved();const existing=saved.findIndex(x=>x.name.toLowerCase()===plan.name.toLowerCase());
+  if(existing>=0)saved[existing]=plan;else saved.push(plan);
+  if(!hyroxCustomSaveAll(saved))return;
+  renderHyroxCustomBuilder();alert('Circuito salvo neste aparelho.');
+}
+function hyroxCustomLoadSaved(index){
+  const plan=hyroxCustomReadSaved()[index];if(!plan)return;
+  hyroxCustomDraft=HYROX_CUSTOM_CATALOG.map((x,id)=>{const s=plan.stations.find(v=>v.id===id);return{id,selected:!!s,value:s?.value??x.base}});
+  renderHyroxCustomBuilder();
+  const name=byId('hyroxCustomName'),run=byId('hyroxCustomRun');if(name)name.value=plan.name;if(run)run.value=plan.run;
+  hyroxCustomPreview();
+}
+function hyroxCustomDeleteSaved(index){
+  if(!confirm('Excluir este circuito salvo?'))return;
+  const saved=hyroxCustomReadSaved();saved.splice(index,1);if(hyroxCustomSaveAll(saved))renderHyroxCustomBuilder();
+}
+function hyroxCustomStart(){
+  const plan=hyroxCustomCollect();if(!plan)return;
+  const state={level:'custom',title:plan.name,steps:hyroxCustomSteps(plan),stepIndex:0,status:'ready',elapsedBefore:0,segmentStartedAt:null,createdAt:Date.now(),customPlan:plan};
+  hyroxSaveSession(state);
+  const detail=byId('hyroxLevelDetail'),custom=byId('hyroxCustomNotice');
+  if(custom)custom.hidden=true;if(detail){detail.hidden=false;renderHyroxExecution(state)}
+}
+window.openHyroxCustom=openHyroxCustom;
 
 
 function setWorkoutServiceDay(value){
