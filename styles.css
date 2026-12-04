@@ -4288,3 +4288,27 @@ body.admin-modal-open{overflow:hidden}
 .hyrox-custom-saved-row button{min-width:48px;font-size:9px;padding:0 7px}
 .hyrox-custom-preview .big{width:100%;margin-top:14px}
 @media(min-width:560px){.hyrox-custom-actions{grid-template-columns:1fr 1fr}}
+
+
+/* v67.72.59 — registro manual de HYROX */
+.hyrox-manual-entry-launch{margin-top:20px;padding:16px;border:1px solid var(--border-color,rgba(128,128,128,.25));border-radius:14px;background:var(--card-bg,rgba(128,128,128,.06))}
+.hyrox-manual-entry-launch h4,.hyrox-manual-entry h4,.hyrox-manual-history h4{margin:0 0 8px;font-size:.9rem;font-weight:800;letter-spacing:.04em}
+.hyrox-manual-entry-launch p,.hyrox-manual-entry>p{margin:6px 0 12px;opacity:.82;font-size:.88rem;line-height:1.45}
+.hyrox-manual-entry{margin-top:14px;padding:16px;border:1px solid var(--border-color,rgba(128,128,128,.25));border-radius:14px}
+.hyrox-manual-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hyrox-manual-head button,.hyrox-manual-history-row>button{border:1px solid var(--border-color,rgba(128,128,128,.3));border-radius:9px;padding:8px 10px;background:transparent;color:inherit;font-weight:700;font-size:.72rem}
+.hyrox-manual-stations{display:grid;gap:9px;margin:10px 0 18px}
+.hyrox-manual-station{display:grid;grid-template-columns:minmax(0,1fr) minmax(105px,125px);gap:10px;align-items:center;padding:10px;border:1px solid var(--border-color,rgba(128,128,128,.2));border-radius:10px}
+.hyrox-manual-station>label:first-child{display:flex;align-items:center;gap:9px;font-size:.84rem}
+.hyrox-manual-station>label:last-child{display:grid;gap:4px;font-size:.68rem;opacity:.85}
+.hyrox-manual-station input[type=number],.hyrox-manual-time input{width:100%;min-width:0;padding:9px;border:1px solid var(--border-color,rgba(128,128,128,.3));border-radius:8px;background:var(--input-bg,transparent);color:inherit}
+.hyrox-manual-station input:disabled{opacity:.35}
+.hyrox-manual-time{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:10px 0 16px}
+.hyrox-manual-time label{display:grid;gap:5px;font-size:.75rem;font-weight:700}
+.hyrox-manual-disclaimer{font-size:.75rem!important;opacity:.7!important}
+.hyrox-manual-history{margin-top:18px}
+.hyrox-manual-history-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--border-color,rgba(128,128,128,.2))}
+.hyrox-manual-history-row>div{display:grid;gap:4px;min-width:0}
+.hyrox-manual-history-row small{font-size:.72rem;opacity:.75;overflow-wrap:anywhere}
+.hyrox-manual-history-row strong{font-size:1.15rem}
+@media(max-width:420px){.hyrox-manual-station{grid-template-columns:minmax(0,1fr) 100px;padding:8px}.hyrox-manual-station>label:first-child{font-size:.76rem}.hyrox-manual-entry,.hyrox-manual-entry-launch{padding:12px}}

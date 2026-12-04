@@ -1,4 +1,4 @@
-const TREINO_2CIA_BUILD='67.72.58';
+const TREINO_2CIA_BUILD='67.72.59';
 /* Treino 2ª CIA — v67.72.55 • HYROX: execução com cronômetro contínuo */
 
 const DATA=window.APP_DATA;
@@ -941,7 +941,8 @@ function openHyroxOfficial(){
 window.openHyroxOfficial=openHyroxOfficial;
 
 
-// V67.72.58 — Montador de HYROX personalizado: catálogo fechado, salvamento local e execução no cronômetro existente.
+// V67.72.59 — Montador HYROX: corrida até 1.200 m e registro manual de treinos concluídos.
+const HYROX_MANUAL_HISTORY_KEY='t2_hyrox_manual_history_v677259';
 const HYROX_CUSTOM_KEY='t2_hyrox_custom_workouts_v677258';
 const HYROX_CUSTOM_CATALOG=[
   {name:'Puxada na polia alta',kind:'reps',unit:'repetições',min:5,max:100,step:5,base:15},
@@ -976,10 +977,13 @@ function renderHyroxCustomBuilder(){
     <h3>Monte seu próprio HYROX</h3>
     <p class="hyrox-custom-help">Escolha as estações disponíveis no catálogo HYROX, organize a sequência e defina os volumes. A corrida será intercalada automaticamente entre as estações.</p>
     <label class="hyrox-custom-field">Nome do circuito<input id="hyroxCustomName" maxlength="40" value="Meu HYROX"></label>
-    <label class="hyrox-custom-field">Distância de corrida entre estações (m)<input id="hyroxCustomRun" type="number" min="200" max="1000" step="50" value="200"></label>
+    <label class="hyrox-custom-field">Distância de corrida entre estações (m)<input id="hyroxCustomRun" type="number" min="200" max="1200" step="50" value="200"></label>
     <div class="hyrox-custom-section-title">ESTAÇÕES DISPONÍVEIS <small>Selecione de 4 a 8</small></div>
     <div id="hyroxCustomStationList" class="hyrox-custom-station-list">${hyroxCustomDraft.map((x)=>hyroxCustomStationMarkup(x)).join('')}</div>
     <div class="hyrox-custom-actions"><button class="big secondary" type="button" onclick="hyroxCustomPreview()">VISUALIZAR CIRCUITO</button><button class="big red" type="button" onclick="hyroxCustomSave()">SALVAR MEU HYROX</button></div>
+    <div class="hyrox-manual-entry-launch"><h4>JÁ REALIZOU UM HYROX?</h4><p>Registre um treino concluído informando as estações, os volumes e o tempo total, sem usar o cronômetro contínuo.</p><button class="big secondary" type="button" onclick="hyroxManualOpen()">＋ REGISTRAR TREINO REALIZADO</button></div>
+    <div id="hyroxManualEntry" class="hyrox-manual-entry" hidden></div>
+    <div id="hyroxManualHistory" class="hyrox-manual-history">${hyroxManualHistoryMarkup()}</div>
     <div id="hyroxCustomSavedList" class="hyrox-custom-saved-list">${saved.length?`<h4>CIRCUITOS SALVOS</h4>${saved.map((x,i)=>`<div class="hyrox-custom-saved-row"><span>${hyroxEscapeHtml(x.name)}</span><button type="button" onclick="hyroxCustomLoadSaved(${i})">ABRIR</button><button type="button" onclick="hyroxCustomDeleteSaved(${i})">EXCLUIR</button></div>`).join('')}`:'<p>Nenhum circuito salvo neste aparelho.</p>'}</div>
     <div id="hyroxCustomPreview" class="hyrox-custom-preview" hidden></div>`;
 }
@@ -999,7 +1003,7 @@ function hyroxCustomCollect(){
   const selected=hyroxCustomDraft.filter(x=>x.selected);
   if(selected.length<4||selected.length>8){alert('Selecione entre 4 e 8 estações.');return null}
   const run=Number(byId('hyroxCustomRun')?.value);
-  if(!Number.isFinite(run)||run<200||run>1000||run%50!==0){alert('A corrida deve ser de 200 a 1.000 metros, em intervalos de 50 metros.');return null}
+  if(!Number.isFinite(run)||run<200||run>1200||run%50!==0){alert('A corrida deve ser de 200 a 1.200 metros, em intervalos de 50 metros.');return null}
   const stations=selected.map(item=>{const c=HYROX_CUSTOM_CATALOG[item.id];const value=Math.max(c.min,Math.min(c.max,Number(item.value)||c.base));return{id:item.id,name:c.name,value,unit:c.unit,kind:c.kind}});
   return{name:(byId('hyroxCustomName')?.value||'Meu HYROX').trim().slice(0,40)||'Meu HYROX',run,stations};
 }
@@ -1035,6 +1039,49 @@ function hyroxCustomStart(){
   const detail=byId('hyroxLevelDetail'),custom=byId('hyroxCustomNotice');
   if(custom)custom.hidden=true;if(detail){detail.hidden=false;renderHyroxExecution(state)}
 }
+
+function hyroxManualReadHistory(){try{const v=JSON.parse(localStorage.getItem(HYROX_MANUAL_HISTORY_KEY)||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}}
+function hyroxManualSaveHistory(v){try{localStorage.setItem(HYROX_MANUAL_HISTORY_KEY,JSON.stringify(v));return true}catch(e){alert('Não foi possível salvar o registro neste aparelho.');return false}}
+function hyroxManualHistoryMarkup(){
+  const rows=hyroxManualReadHistory();
+  if(!rows.length)return '<p>Nenhum treino realizado registrado manualmente ainda.</p>';
+  return `<h4>TREINOS REALIZADOS — REGISTRO MANUAL</h4>${rows.slice().reverse().map((r,i)=>`<div class="hyrox-manual-history-row"><div><b>${hyroxEscapeHtml(r.name||'HYROX realizado')}</b><small>${new Date(r.date).toLocaleDateString('pt-BR')} • ${r.run} m entre estações • ${r.stations.length} estações</small><strong>${hyroxEscapeHtml(r.time)}</strong><small>${r.stations.map(x=>hyroxEscapeHtml(x.name)+' — '+x.value+' '+hyroxEscapeHtml(x.unit)).join(' · ')}</small></div><button type="button" onclick="hyroxManualDelete('${r.id}')">EXCLUIR</button></div>`).join('')}`;
+}
+function hyroxManualOpen(){
+  const box=byId('hyroxManualEntry');if(!box)return;
+  box.hidden=false;
+  box.innerHTML=`<div class="hyrox-manual-head"><h4>REGISTRAR TREINO CONCLUÍDO</h4><button type="button" onclick="hyroxManualClose()">FECHAR</button></div>
+    <p>Preencha o que foi realizado e informe o tempo total obtido. Este registro não inicia o cronômetro.</p>
+    <label class="hyrox-custom-field">Nome do treino<input id="hyroxManualName" maxlength="40" value="HYROX realizado"></label>
+    <label class="hyrox-custom-field">Corrida entre as estações (m)<input id="hyroxManualRun" type="number" min="0" max="1200" step="50" value="200"><small>Informe 0 se não realizou corrida.</small></label>
+    <div class="hyrox-custom-section-title">ESTAÇÕES REALIZADAS <small>Selecione de 1 a 8</small></div>
+    <div class="hyrox-manual-stations">${HYROX_CUSTOM_CATALOG.map((x,i)=>`<div class="hyrox-manual-station"><label><input type="checkbox" id="hyroxManualCheck${i}" onchange="hyroxManualToggle(${i})"><b>${x.name}</b></label><label>${x.unit}<input type="number" id="hyroxManualValue${i}" min="${x.min}" max="${x.max}" step="${x.step}" value="${x.base}" disabled></label></div>`).join('')}</div>
+    <div class="hyrox-custom-section-title">TEMPO TOTAL REALIZADO</div>
+    <div class="hyrox-manual-time"><label>Horas<input id="hyroxManualHours" type="number" min="0" max="99" value="0"></label><label>Minutos<input id="hyroxManualMinutes" type="number" min="0" max="59" value="30"></label><label>Segundos<input id="hyroxManualSeconds" type="number" min="0" max="59" value="0"></label></div>
+    <button class="big red" type="button" onclick="hyroxManualSave()">SALVAR TREINO REALIZADO</button>
+    <p class="hyrox-manual-disclaimer">Registro manual salvo neste aparelho. Não utiliza o cronômetro e não altera o Ranking.</p>`;
+  box.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function hyroxManualToggle(i){const c=byId('hyroxManualCheck'+i),v=byId('hyroxManualValue'+i);if(v)v.disabled=!c?.checked}
+function hyroxManualClose(){const b=byId('hyroxManualEntry');if(b){b.hidden=true;b.innerHTML=''}}
+function hyroxManualSave(){
+  const selected=HYROX_CUSTOM_CATALOG.map((c,i)=>({c,i})).filter(x=>byId('hyroxManualCheck'+x.i)?.checked);
+  if(!selected.length){alert('Selecione pelo menos uma estação realizada.');return}
+  const run=Number(byId('hyroxManualRun')?.value);
+  if(!Number.isInteger(run)||run<0||run>1200||run%50!==0){alert('Informe a corrida entre 0 e 1.200 metros, em intervalos de 50 metros.');return}
+  const stations=[];for(const {c,i} of selected){const v=Number(byId('hyroxManualValue'+i)?.value);if(!Number.isFinite(v)||v<c.min||v>c.max||((v-c.min)%c.step)!==0){alert('Confira o volume informado para '+c.name+'.');return}stations.push({name:c.name,value:v,unit:c.unit,kind:c.kind})}
+  const h=Number(byId('hyroxManualHours')?.value),m=Number(byId('hyroxManualMinutes')?.value),sec=Number(byId('hyroxManualSeconds')?.value);
+  if(!Number.isInteger(h)||h<0||h>99||!Number.isInteger(m)||m<0||m>59||!Number.isInteger(sec)||sec<0||sec>59||h*3600+m*60+sec<=0){alert('Informe um tempo total válido.');return}
+  const time=[h,m,sec].map(v=>String(v).padStart(2,'0')).join(':');
+  const rows=hyroxManualReadHistory();
+  rows.push({id:'hm'+Date.now(),name:(byId('hyroxManualName')?.value||'HYROX realizado').trim().slice(0,40)||'HYROX realizado',run,stations,time,date:new Date().toISOString(),source:'manual'});
+  if(!hyroxManualSaveHistory(rows))return;
+  hyroxManualClose();
+  const history=byId('hyroxManualHistory');if(history)history.innerHTML=hyroxManualHistoryMarkup();
+  alert('Treino realizado registrado com sucesso.');
+}
+function hyroxManualDelete(id){if(!confirm('Excluir este registro manual?'))return;const rows=hyroxManualReadHistory().filter(x=>x.id!==id);if(hyroxManualSaveHistory(rows)){const h=byId('hyroxManualHistory');if(h)h.innerHTML=hyroxManualHistoryMarkup()}}
+
 window.openHyroxCustom=openHyroxCustom;
 
 
