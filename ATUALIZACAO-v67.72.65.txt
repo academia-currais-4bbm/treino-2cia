@@ -1,0 +1,10 @@
+ATUALIZAÇÃO v67.72.65 — ANIMAÇÕES HYROX
+- Completa as seis animações que faltavam.
+- Mantém as três animações já instaladas.
+- Corrida na esteira recebe GIF próprio em todas as voltas.
+- Puxada/SkiErg, Leg Press 45°, Remo ergométrico, Farmer’s Walk e Thruster recebem seus GIFs correspondentes.
+- Reprodução automática via elemento img e loop infinito nativo dos GIFs.
+- Service Worker atualizado para pré-carregar os seis novos GIFs e renovar o cache.
+- Não altera lógica de treino, pontuação, histórico ou Supabase.
+Arquivos alterados: app.js, index.html, sw.js.
+Arquivos adicionados: seis GIFs em assets/hyrox/.

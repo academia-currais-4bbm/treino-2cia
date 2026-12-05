@@ -1,5 +1,5 @@
-const TREINO_2CIA_BUILD='67.72.63';
-/* Treino 2ª CIA — v67.72.64 • animações HYROX no histórico, feed, conquistas e ranking */
+const TREINO_2CIA_BUILD='67.72.65';
+/* Treino 2ª CIA — v67.72.65 • completa as animações das estações HYROX */
 
 const DATA=window.APP_DATA;
 let currentGroup="", currentListMode="group", currentExercise=null, currentSet=1, timer=90, tick=null;
@@ -932,11 +932,18 @@ function hyroxFormatTime(ms){const sec=Math.max(0,Math.floor(ms/1000));const h=M
 function hyroxElapsed(state){if(!state)return 0;return Math.max(0,Number(state.elapsedBefore)||0)+(state.status==='running'?Math.max(0,Date.now()-(Number(state.segmentStartedAt)||Date.now())):0)}
 // v67.72.64 — GIFs HYROX: reprodução automática e loop contínuo nativo.
 function hyroxStepAnimation(step){
-  if(!step || step.type!=='station')return '';
+  if(!step)return '';
+  if(step.type==='run')return 'assets/hyrox/corrida-esteira.gif';
+  if(step.type!=='station')return '';
   const name=String(step.title||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  if(name.includes('puxada na polia alta'))return 'assets/hyrox/puxada-polia-alta-skierg.gif';
+  if(name.includes('leg press'))return 'assets/hyrox/leg-press-45.gif';
   if(name.includes('remada na polia baixa'))return 'assets/hyrox/remada-polia-baixa.gif';
   if(name.includes('burpee'))return 'assets/hyrox/burpee-salto-frente.gif';
+  if(name.includes('remo ergometrico'))return 'assets/hyrox/remo-ergometrico.gif';
+  if(name.includes('farmer'))return 'assets/hyrox/farmers-walk-halteres.gif';
   if(name.includes('avanco'))return 'assets/hyrox/avanco-halteres.gif';
+  if(name.includes('thruster'))return 'assets/hyrox/thruster-halteres.gif';
   return '';
 }
 function hyroxBuildSteps(level){const plan=HYROX_LEVELS[level];if(!plan)return[];const steps=[];plan.stations.forEach((station,i)=>{steps.push({type:'run',title:'Corrida na esteira',detail:`${plan.run} m`,round:i+1});steps.push({type:'station',title:station[0],detail:station[1],round:i+1})});return steps}
