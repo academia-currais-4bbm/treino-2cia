@@ -1,0 +1,31 @@
+ATUALIZAÇÃO v67.72.67 — CORREÇÃO DO MEU TAF
+
+ARQUIVOS PARA SUBSTITUIR NO GITHUB
+- app.js
+- index.html
+
+CORREÇÕES
+- Pontuação de flexão no chão e abdominal diferenciada por sexo e faixa etária.
+- Tabela de barra compartilhada entre masculino e feminino, respeitando os intervalos e células vazias do regulamento.
+- Pontuação de corrida masculina e feminina por sexo e faixa etária.
+- Pontuação de natação masculina e feminina por sexo e faixa etária.
+- Corrigida a linha de 5 pontos da natação conforme os valores repassados pelo usuário.
+- Prévia e salvamento utilizam as mesmas funções de pontuação.
+- Campos de repetição vazios não são tratados como zero.
+- Sexo válido no cadastro é obrigatório para calcular e salvar.
+- Idade aceita de 18 a 60 anos para as tabelas de repetição/corrida.
+- Menores de 38 anos permanecem obrigatoriamente na modalidade de 5 provas.
+- A partir de 38 anos, permite 5 provas ou 4 provas: abdominal + corrida + natação + escolha entre flexão no chão ou barra.
+- Resultado salvo no histórico local com sexo, modalidade, provas selecionadas, valores, pontos, total e classificação.
+- Classificação geral preserva as faixas oficiais de 4 e 5 provas.
+
+TESTES EXECUTADOS
+- Sintaxe JavaScript (node --check): aprovada.
+- 38 testes de faixas etárias, pontuação, limites de corrida/natação e classificação: aprovados.
+- Teste funcional da prévia e salvamento de 5 provas (sexo feminino): aprovado.
+- Teste funcional da prévia e salvamento de 4 provas (sexo masculino, 38 anos, escolha da barra): aprovado.
+- Verificado que os bloqueios temporários de cálculo e salvamento foram removidos; a validação de sexo/idade/modalidade permanece ativa.
+
+OBSERVAÇÕES
+- Nenhuma alteração foi enviada ao GitHub nem publicada no aplicativo.
+- Esta atualização não altera o banco de dados. A migração administrativa *_v2 da atualização anterior continua necessária para que o sexo esteja disponível na sessão do militar.

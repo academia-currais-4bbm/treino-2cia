@@ -1,5 +1,5 @@
-const TREINO_2CIA_BUILD='67.72.65';
-/* Treino 2ª CIA — v67.72.65 • completa as animações das estações HYROX */
+const TREINO_2CIA_BUILD='67.72.67';
+/* Treino 2ª CIA — v67.72.67 • correção das tabelas e cálculo do TAF */
 
 const DATA=window.APP_DATA;
 let currentGroup="", currentListMode="group", currentExercise=null, currentSet=1, timer=90, tick=null;
@@ -9339,12 +9339,14 @@ function tafSaveProfile(p){ localStorage.setItem(TAF_PROFILE_KEY,JSON.stringify(
 
 function tafAgeBand(age){
   age=Number(age);
+  if(!Number.isFinite(age)||age<18||age>60)return -1;
   if(age>=18&&age<=22)return 0;if(age<=27)return 1;if(age<=32)return 2;if(age<=37)return 3;
   if(age<=42)return 4;if(age<=47)return 5;if(age<=52)return 6;if(age<=56)return 7;if(age<=60)return 8;
   return -1;
 }
 function tafSwimBand(age){
   age=Number(age);
+  if(!Number.isFinite(age)||age<18||age>60)return -1;
   if(age>=18&&age<=22)return 0;if(age<=27)return 1;if(age<=32)return 2;if(age<=37)return 3;if(age>=38)return 4;
   return -1;
 }
@@ -9402,49 +9404,99 @@ function tafScoreRange(value, rows, lowerBetter=false){
   }
   return 0;
 }
-function tafRepScore(kind,age,reps){
-  const b=tafAgeBand(age); if(b<0)return null;
-  const tables={
-    pushup:[
-      [[0,24],[25,27],[28,30],[31,34],[35,37],[38,40],[41,44],[45,47],[48,50],[51,54],[55,999]],
-      [[0,19],[20,22],[23,26],[27,29],[30,32],[33,36],[37,39],[40,42],[43,46],[47,49],[50,999]],
-      [[0,15],[16,18],[19,22],[23,25],[26,28],[29,32],[33,35],[36,38],[39,42],[43,45],[46,999]],
-      [[0,12],[13,15],[16,18],[19,22],[23,25],[26,28],[29,32],[33,35],[36,38],[39,42],[43,999]],
-      [[0,9],[10,12],[13,15],[16,19],[20,22],[23,25],[26,29],[30,32],[33,35],[36,39],[40,999]],
-      [[0,6],[7,9],[10,12],[13,16],[17,19],[20,22],[23,26],[27,29],[30,32],[33,36],[37,999]],
-      [[0,3],[4,7],[8,10],[11,13],[14,17],[18,20],[21,23],[24,27],[28,30],[31,33],[34,999]],
-      [[0,2],[3,3],[4,6],[7,9],[10,13],[14,16],[17,19],[20,23],[24,26],[27,29],[30,999]],
-      [[0,0],[1,1],[2,2],[3,5],[6,9],[10,12],[13,15],[16,19],[20,22],[23,25],[26,999]]
-    ],
-    bar:[
-      [[0,4],[5,6],[7,7],[8,8],[9,10],[11,12],[13,14],[15,15],[16,17],[18,20],[21,999]],
-      [[0,2],[3,3],[4,5],[6,6],[7,7],[8,9],[10,11],[12,13],[14,15],[16,17],[18,999]],
-      [[0,0],[1,1],[2,3],[4,4],[5,6],[7,7],[8,9],[10,11],[12,13],[14,15],[16,999]],
-      [[0,0],[1,1],[2,3],[4,4],[5,6],[7,8],[9,10],[11,12],[13,14],[15,15],[16,999]],
-      [[0,0],[1,1],[2,2],[3,5],[6,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,999]],
-      [[0,0],[1,1],[2,3],[4,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,999],[13,999]],
-      [[0,0],[999,998],[999,998],[999,998],[1,2],[3,5],[4,6],[7,7],[8,8],[9,9],[10,999]],
-      [[0,0],[999,998],[999,998],[999,998],[1,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,999]],
-      [[0,0],[999,998],[999,998],[999,998],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,999]]
-    ],
-    abs:[
-      [[0,31],[32,33],[34,36],[37,39],[40,41],[42,44],[45,47],[48,49],[50,52],[53,55],[56,999]],
-      [[0,27],[28,30],[31,32],[33,35],[36,38],[39,40],[41,43],[44,46],[47,48],[49,51],[52,999]],
-      [[0,23],[24,26],[27,29],[30,32],[33,34],[35,37],[38,40],[41,42],[43,45],[46,48],[49,999]],
-      [[0,20],[21,23],[24,26],[27,28],[29,31],[32,34],[35,36],[37,39],[40,42],[43,44],[45,999]],
-      [[0,17],[18,20],[21,23],[24,26],[27,28],[29,31],[32,34],[35,36],[37,39],[40,42],[43,999]],
-      [[0,15],[16,18],[19,20],[21,23],[24,26],[27,28],[29,31],[32,34],[35,36],[37,39],[40,999]],
-      [[0,12],[13,15],[16,18],[19,21],[22,23],[24,26],[27,29],[29,31],[32,34],[35,37],[38,999]],
-      [[0,8],[9,11],[12,14],[15,17],[18,19],[20,22],[23,25],[24,27],[28,30],[31,33],[34,999]],
-      [[0,4],[5,7],[8,10],[11,13],[14,15],[16,18],[19,21],[22,23],[24,26],[27,29],[30,999]]
-    ]
-  };
-  const col=tables[kind]?.[b]; if(!col)return null;
-  for(let pts=10;pts>=0;pts--){const r=col[pts];if(reps>=r[0]&&reps<=r[1])return pts}
+function tafRepScore(kind,age,reps,sexo){
+  const b=tafAgeBand(age); if(b<0||reps==null||!Number.isFinite(Number(reps)))return null;
+  sexo=String(sexo||cloudSession?.sexo||'').toUpperCase();
+  if(!['M','F'].includes(sexo))return null;
+  // Matrizes por faixa etária; cada coluna contém [mínimo,máximo] para as notas 0..10.
+  // Células vazias do regulamento são mantidas como null. Em eventuais interseções
+  // impressas na tabela, prevalece a maior pontuação, como no quadro oficial.
+  const malePush=[
+    [[0,24],[25,27],[28,30],[31,34],[35,37],[38,40],[41,44],[45,47],[48,50],[51,54],[55,999]],
+    [[0,19],[20,22],[23,26],[27,29],[30,32],[33,36],[37,39],[40,42],[43,46],[47,49],[50,999]],
+    [[0,15],[16,18],[19,22],[23,25],[26,28],[29,32],[33,35],[36,38],[39,42],[43,45],[46,999]],
+    [[0,12],[13,15],[16,18],[19,22],[23,25],[26,28],[29,32],[33,35],[36,38],[39,42],[43,999]],
+    [[0,9],[10,12],[13,15],[16,19],[20,22],[23,25],[26,29],[30,32],[33,35],[36,39],[40,999]],
+    [[0,6],[7,9],[10,12],[13,16],[17,19],[20,22],[23,26],[27,29],[30,32],[33,36],[37,999]],
+    [[0,3],[4,7],[8,10],[11,13],[14,17],[18,20],[21,23],[24,27],[28,30],[31,33],[34,999]],
+    [[0,2],[3,3],[4,6],[7,9],[10,13],[14,16],[17,19],[20,23],[24,26],[27,29],[30,999]],
+    [[0,0],[1,1],[2,2],[3,5],[6,9],[10,12],[13,15],[16,19],[20,22],[23,25],[26,999]]
+  ];
+  const femalePush=[
+    [[0,11],[12,13],[14,15],[16,17],[18,18],[19,20],[21,22],[23,23],[24,25],[26,27],[28,999]],
+    [[0,9],[10,11],[12,13],[14,15],[16,16],[17,18],[19,20],[21,21],[22,23],[24,25],[26,999]],
+    [[0,7],[8,9],[10,11],[12,13],[14,14],[15,16],[17,18],[19,19],[20,21],[22,23],[24,999]],
+    [[0,5],[6,7],[8,9],[10,11],[12,12],[13,14],[15,16],[17,17],[18,19],[20,21],[22,999]],
+    [[0,4],[5,6],[7,8],[9,9],[10,11],[12,13],[14,14],[15,16],[17,18],[19,19],[20,999]],
+    [[0,2],[3,5],[6,6],[7,8],[9,10],[11,11],[12,13],[14,15],[16,16],[17,18],[19,999]],
+    [[0,1],[2,3],[4,5],[6,7],[8,8],[9,10],[11,12],[13,13],[14,15],[16,17],[18,999]],
+    [[0,0],[1,1],[2,3],[4,5],[6,6],[7,8],[9,10],[11,11],[12,13],[14,15],[16,999]],
+    [[0,0],null,[1,1],[1,2],[3,4],[5,6],[7,8],[9,9],[10,11],[12,13],[14,999]]
+  ];
+  const maleAbs=[
+    [[31,31],[32,33],[34,36],[37,39],[40,41],[42,44],[45,47],[48,49],[50,52],[53,55],[56,999]],
+    [[27,27],[28,30],[31,32],[33,35],[36,38],[39,40],[41,43],[44,46],[47,48],[49,51],[52,999]],
+    [[23,23],[24,26],[27,29],[30,32],[33,34],[35,37],[38,40],[41,42],[43,45],[46,48],[49,999]],
+    [[20,20],[21,23],[24,26],[27,28],[29,31],[32,34],[35,36],[37,39],[40,42],[43,44],[45,999]],
+    [[17,17],[18,20],[21,23],[24,26],[27,28],[29,31],[32,34],[35,36],[37,39],[40,42],[43,999]],
+    [[15,15],[16,18],[19,20],[21,23],[24,26],[27,28],[29,31],[32,34],[35,36],[37,39],[40,999]],
+    [[12,12],[13,15],[16,18],[19,21],[22,23],[24,26],[27,29],[30,31],[32,34],[35,37],[38,999]],
+    [[8,8],[9,11],[12,14],[15,17],[18,19],[20,22],[23,25],[26,27],[28,30],[31,33],[34,999]],
+    [[4,4],[5,7],[8,10],[11,13],[14,15],[16,18],[19,21],[22,23],[24,26],[27,29],[30,999]]
+  ];
+  const femaleAbs=[
+    [[0,30],[31,33],[34,36],[37,39],[40,41],[42,44],[45,47],[48,49],[50,52],[53,55],[56,999]],
+    [[0,24],[25,27],[28,30],[31,33],[34,35],[36,38],[39,41],[42,43],[44,46],[47,49],[50,999]],
+    [[0,19],[20,22],[23,25],[26,27],[28,30],[31,33],[34,35],[36,38],[39,41],[42,43],[44,999]],
+    [[0,13],[14,16],[17,18],[19,21],[22,23],[24,26],[27,28],[29,31],[32,33],[34,36],[37,999]],
+    [[0,11],[12,14],[15,16],[17,19],[20,22],[21,24],[25,27],[28,30],[31,32],[33,35],[36,999]],
+    [[0,8],[9,10],[11,13],[14,16],[17,18],[19,21],[22,24],[25,26],[27,29],[30,32],[33,999]],
+    [[0,5],[6,8],[9,10],[11,13],[14,16],[17,18],[19,21],[22,24],[25,26],[27,29],[30,999]],
+    [[0,1],[2,4],[5,6],[7,9],[10,12],[13,14],[15,17],[18,20],[21,22],[23,25],[26,999]],
+    [[0,0],[1,1],[2,2],[3,5],[6,8],[9,10],[11,13],[14,16],[17,18],[19,21],[22,999]]
+  ];
+  const bar=[
+    [[0,4],[5,6],[7,7],[8,8],[9,10],[11,12],[13,14],[15,15],[16,17],[18,20],[21,999]],
+    [[0,2],[3,3],[4,5],[6,6],[7,7],[8,9],[10,11],[12,13],[14,15],[16,17],[18,999]],
+    [[0,0],[1,1],[2,3],[4,4],[5,6],[7,7],[8,9],[10,11],[12,13],[14,15],[16,999]],
+    [[0,0],null,[1,1],[2,3],[4,4],[5,6],[7,8],[9,10],[11,12],[13,14],[15,999]],
+    [[0,0],null,[1,1],[2,2],[3,5],[6,7],[8,8],[9,9],[10,10],[11,11],[12,999]],
+    [[0,0],null,null,[1,1],[2,3],[4,6],[7,7],[8,8],[9,9],[10,10],[11,999]],
+    [[0,0],null,null,null,[1,2],[3,5],[4,6],[7,7],[8,8],[9,9],[10,999]],
+    [[0,0],null,null,null,[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,999]],
+    [[0,0],null,null,null,[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,999]]
+  ];
+  const table=kind==='bar'?bar:(kind==='pushup'?(sexo==='M'?malePush:femalePush):(sexo==='M'?maleAbs:femaleAbs));
+  const row=table[b]; if(!row)return null;
+  const value=Math.max(0,Math.floor(Number(reps)));
+  for(let pts=10;pts>=0;pts--){const r=row[pts];if(r&&value>=r[0]&&value<=r[1])return pts;}
   return 0;
 }
-function tafRunScore(age,sec){
+function tafRunScore(age,sec,sexo){
   const b=tafAgeBand(age); if(b<0||sec==null)return null;
+  sexo=String(sexo||cloudSession?.sexo||'').toUpperCase();
+  if(!['M','F'].includes(sexo))return null;
+  if(sexo==='F'){
+    // Corrida feminina: cada linha contém os tempos das nove faixas etárias.
+    const toSec=t=>{const [m,s]=t.split(':').map(Number);return m*60+s};
+    const max0=['10:32','10:44','10:59','11:11','11:26','11:39','12:02','13:02','14:02'];
+    const rows=[
+      null,
+      [['10:01','10:31'],['10:14','10:43'],['10:27','10:58'],['10:39','11:10'],['10:54','11:25'],['11:07','11:38'],['11:32','12:01'],['12:32','13:01'],['13:32','14:01']],
+      [['9:29','10:00'],['9:43','10:13'],['9:56','10:26'],['10:09','10:38'],['10:23','10:53'],['10:36','11:06'],['11:01','11:31'],['12:01','12:31'],['13:01','13:31']],
+      [['8:58','9:28'],['9:11','9:42'],['9:24','9:55'],['9:38','10:08'],['9:52','10:22'],['10:05','10:35'],['10:29','11:00'],['11:29','12:00'],['12:29','13:00']],
+      [['8:27','8:57'],['8:40','9:10'],['8:53','9:23'],['9:07','9:37'],['9:20','9:51'],['9:34','10:04'],['9:58','10:28'],['10:58','11:28'],['11:58','12:28']],
+      [['8:13','8:26'],['8:25','8:39'],['8:38','8:52'],['8:52','9:06'],['9:06','9:19'],['9:20','9:33'],['9:43','9:57'],['10:43','10:57'],['11:43','11:57']],
+      [['7:58','8:12'],['8:11','8:24'],['8:23','8:37'],['8:38','8:51'],['8:52','9:05'],['9:05','9:19'],['9:29','9:42'],['10:29','10:42'],['11:29','11:42']],
+      [['7:43','7:57'],['7:56','8:10'],['8:09','8:22'],['8:23','8:37'],['8:37','8:51'],['8:51','9:04'],['9:13','9:28'],['10:13','10:28'],['11:13','11:28']],
+      [['7:28','7:42'],['7:41','7:55'],['7:54','8:08'],['8:08','8:22'],['8:22','8:36'],['8:37','8:50'],['8:59','9:12'],['9:59','10:12'],['10:59','11:12']],
+      [['7:09','7:27'],['7:21','7:40'],['7:34','7:53'],['7:49','8:07'],['8:02','8:21'],['8:17','8:36'],['8:39','8:58'],['9:39','9:58'],['10:39','10:58']]
+    ];
+    const t=Number(sec);
+    for(let pts=9;pts>=1;pts--){const r=rows[pts][b];if(t>=toSec(r[0])&&t<=toSec(r[1]))return pts;}
+    if(t<=toSec(rows[9][b][0])-1)return 10;
+    return t>=toSec(max0[b])?0:null;
+  }
   const cols=[
     [531,850,819,787,716,404,390,379,366,354,332],
     [547,906,514,484,452,420,408,395,382,369,350],
@@ -9469,7 +9521,7 @@ function tafRunScore(age,sec){
     [772,741,709,677,646,633,621,608,595,576]
   ][b];
   // score 10 if faster than the score-9 lower boundary shown in table
-  if(sec < thresholds[9]) return 10;
+  if(sec <= thresholds[9]) return 10;
   // Score ranges, descending from 9 to 1, based on table boundaries
   const ranges=[
     null,
@@ -9484,20 +9536,33 @@ function tafRunScore(age,sec){
     [b===0?333:b===1?351:b===2?367:b===3?386:b===4?404:b===5?424:b===6?457:b===7?517:577, b===0?354:b===1?369:b===2?387:b===3?405:b===4?423:b===5?442:b===6?475:b===7?535:595]
   ];
   for(let pts=9;pts>=1;pts--){const r=ranges[pts];if(sec>=r[0]&&sec<=r[1])return pts}
-  return 0;
+  return sec>=cols[b][0]?0:null;
 }
-function tafSwimScore(age,sec){
+function tafSwimScore(age,sec,sexo){
   const b=tafSwimBand(age); if(b<0||sec==null)return null;
-  const ranges=[
+  sexo=String(sexo||cloudSession?.sexo||'').toUpperCase();
+  if(!['M','F'].includes(sexo))return null;
+  // Cada matriz está organizada por faixa etária e nota (0 a 10).
+  // Tempos em segundos; limites da linha de 5 pontos corrigidos conforme confirmação do usuário.
+  const male=[
     [[124,999],[117,123],[110,116],[105,109],[100,104],[96,99],[92,95],[88,91],[83,87],[78,82],[0,77]],
     [[127,999],[120,126],[113,119],[108,112],[103,107],[99,102],[95,98],[91,94],[86,90],[81,85],[0,80]],
     [[130,999],[123,129],[116,122],[111,115],[106,110],[102,105],[98,101],[94,97],[89,93],[84,88],[0,83]],
     [[134,999],[127,133],[120,126],[115,119],[110,114],[106,109],[102,105],[98,101],[93,97],[88,92],[0,87]],
     [[141,999],[134,140],[127,133],[122,126],[117,121],[113,116],[109,112],[105,108],[100,104],[95,99],[0,94]]
-  ][b];
-  for(let pts=10;pts>=0;pts--){const r=ranges[pts];if(sec>=r[0]&&sec<=r[1])return pts}
+  ];
+  const female=[
+    [[134,999],[127,133],[120,126],[115,119],[110,114],[106,109],[102,105],[98,101],[93,97],[88,92],[0,87]],
+    [[137,999],[130,136],[123,129],[118,122],[113,117],[109,112],[105,108],[101,104],[96,100],[91,95],[0,90]],
+    [[140,999],[133,139],[126,132],[121,125],[116,120],[112,115],[108,111],[104,107],[99,103],[94,98],[0,93]],
+    [[145,999],[138,144],[131,137],[126,130],[121,125],[117,120],[113,116],[109,112],[104,108],[99,103],[0,98]],
+    [[152,999],[145,151],[138,144],[133,137],[128,132],[124,127],[120,123],[116,119],[111,115],[106,110],[0,105]]
+  ];
+  const row=(sexo==='M'?male:female)[b];
+  for(let pts=10;pts>=0;pts--){const [lo,hi]=row[pts];if(sec>=lo&&sec<=hi)return pts;}
   return 0;
 }
+
 function tafClassify(sum,count,zeroed){
   // Classificação geral conforme as tabelas oficiais recebidas.
   if(count===4){
@@ -9618,23 +9683,25 @@ function tafPreview(){
   const sexo=String(cloudSession?.sexo||'').toUpperCase();
   const previewBox=byId('tafPreviewBox');
   if(!['M','F'].includes(sexo)){if(previewBox)previewBox.innerHTML='<div><span>Resultado</span><b>SEXO NÃO INFORMADO NO CADASTRO</b></div><div><span>Classificação</span><b>—</b></div>';return;}
-  if(previewBox)previewBox.innerHTML='<div><span>Resultado</span><b>TABELAS OFICIAIS EM CONFERÊNCIA</b></div><div><span>Classificação</span><b>O cálculo será liberado após conferência de todas as tabelas por sexo</b></div>';return;
   const age=Number(byId('tafAge')?.value||0);
-  const mode=String(byId('tafMode')?.value||'4');
+  const mode=String(byId('tafMode')?.value||'5');
+  if(age<18||age>60){if(previewBox)previewBox.innerHTML='<div><span>Resultado</span><b>INFORME UMA IDADE ENTRE 18 E 60 ANOS</b></div><div><span>Classificação</span><b>—</b></div>';return;}
+  if(mode==='4'&&age<38){if(previewBox)previewBox.innerHTML='<div><span>Resultado</span><b>4 EXERCÍCIOS DISPONÍVEIS SOMENTE A PARTIR DE 38 ANOS</b></div><div><span>Classificação</span><b>—</b></div>';return;}
   const choice=String(byId('tafChoice')?.value||'pushup');
-  const push=Number(byId('tafPushup')?.value);
-  const bar=Number(byId('tafBar')?.value);
-  const abs=Number(byId('tafAbs')?.value);
+  const pushRaw=String(byId('tafPushup')?.value??'').trim(), barRaw=String(byId('tafBar')?.value??'').trim(), absRaw=String(byId('tafAbs')?.value??'').trim();
+  const push=pushRaw===''?NaN:Number(pushRaw);
+  const bar=barRaw===''?NaN:Number(barRaw);
+  const abs=absRaw===''?NaN:Number(absRaw);
   const run=tafParseTime(byId('tafRun')?.value);
   const swim=tafParseTime(byId('tafSwim')?.value);
   const runGoal=tafParseTime(byId('tafRunGoal')?.value);
   const swimGoal=tafParseTime(byId('tafSwimGoal')?.value);
-  const pp=Number.isFinite(push)?tafRepScore('pushup',age,push):null;
-  const bp=Number.isFinite(bar)?tafRepScore('bar',age,bar):null;
-  const ap=Number.isFinite(abs)?tafRepScore('abs',age,abs):null;
-  const rp=run!=null?tafRunScore(age,run):null;
-  const sp=swim!=null?tafSwimScore(age,swim):null;
-  const sgp=swimGoal!=null?tafSwimScore(age,swimGoal):null;
+  const pp=Number.isFinite(push)?tafRepScore('pushup',age,push,sexo):null;
+  const bp=Number.isFinite(bar)?tafRepScore('bar',age,bar,sexo):null;
+  const ap=Number.isFinite(abs)?tafRepScore('abs',age,abs,sexo):null;
+  const rp=run!=null?tafRunScore(age,run,sexo):null;
+  const sp=swim!=null?tafSwimScore(age,swim,sexo):null;
+  const sgp=swimGoal!=null?tafSwimScore(age,swimGoal,sexo):null;
   if(byId('tafPushupPts'))byId('tafPushupPts').textContent=pp==null?'—':`${pp} ponto${pp===1?'':'s'}`;
   if(byId('tafBarPts'))byId('tafBarPts').textContent=bp==null?'—':`${bp} ponto${bp===1?'':'s'}`;
   if(byId('tafAbsPts'))byId('tafAbsPts').textContent=ap==null?'—':`${ap} ponto${ap===1?'':'s'}`;
@@ -9657,27 +9724,26 @@ function tafPreview(){
   if(box)box.innerHTML=`<div><span>Pontuação principal</span><b>${complete?sum:'—'}${complete?` / ${mode==='4'?40:50}`:''}</b></div><div><span>Classificação</span><b class="${cls.cls}">${cls.label}</b></div>`;
 }
 function tafSaveCurrent(){
-  const age=Number(byId('tafAge')?.value||0), mode=String(byId('tafMode')?.value||'4'), choice=String(byId('tafChoice')?.value||'pushup');
-  if(age<18){alert('Informe a idade do militar.');return}
+  const age=Number(byId('tafAge')?.value||0), mode=String(byId('tafMode')?.value||'5'), choice=String(byId('tafChoice')?.value||'pushup');
+  if(age<18||age>60){alert('Informe uma idade entre 18 e 60 anos.');return}
   if(mode==='4'&&age<38){alert('A opção de 4 exercícios é permitida somente a partir de 38 anos.');return}
   const sexo=String(cloudSession?.sexo||'').toUpperCase();
   if(!['M','F'].includes(sexo)){alert('O sexo do militar não está informado no cadastro. Solicite ao administrador que atualize o cadastro antes de realizar o TAF.');return}
-  alert('O cálculo oficial do TAF está temporariamente bloqueado enquanto conferimos todas as tabelas por sexo. Nenhum resultado foi salvo.');return;
   const vals={
-    pushup:Number(byId('tafPushup')?.value),
-    bar:Number(byId('tafBar')?.value),
-    abs:Number(byId('tafAbs')?.value),
+    pushup:String(byId('tafPushup')?.value??'').trim()===''?null:Number(byId('tafPushup').value),
+    bar:String(byId('tafBar')?.value??'').trim()===''?null:Number(byId('tafBar').value),
+    abs:String(byId('tafAbs')?.value??'').trim()===''?null:Number(byId('tafAbs').value),
     run:tafParseTime(byId('tafRun')?.value),
     swim:tafParseTime(byId('tafSwim')?.value),
     runGoal:tafParseTime(byId('tafRunGoal')?.value),
     swimGoal:tafParseTime(byId('tafSwimGoal')?.value)
   };
   const pts={
-    pushup:Number.isFinite(vals.pushup)?tafRepScore('pushup',age,vals.pushup):null,
-    bar:Number.isFinite(vals.bar)?tafRepScore('bar',age,vals.bar):null,
-    abs:Number.isFinite(vals.abs)?tafRepScore('abs',age,vals.abs):null,
-    run:vals.run!=null?tafRunScore(age,vals.run):null,
-    swim:vals.swim!=null?tafSwimScore(age,vals.swim):null
+    pushup:vals.pushup!=null&&Number.isFinite(vals.pushup)?tafRepScore('pushup',age,vals.pushup,sexo):null,
+    bar:vals.bar!=null&&Number.isFinite(vals.bar)?tafRepScore('bar',age,vals.bar,sexo):null,
+    abs:vals.abs!=null&&Number.isFinite(vals.abs)?tafRepScore('abs',age,vals.abs,sexo):null,
+    run:vals.run!=null?tafRunScore(age,vals.run,sexo):null,
+    swim:vals.swim!=null?tafSwimScore(age,vals.swim,sexo):null
   };
   const selected=mode==='5'?[pts.pushup,pts.bar,pts.abs,pts.run,pts.swim]:[choice==='pushup'?pts.pushup:pts.bar,pts.abs,pts.run,pts.swim];
   if(!selected.every(x=>x!=null)){alert('Preencha todos os índices obrigatórios do TAF principal.');return}
@@ -9685,7 +9751,7 @@ function tafSaveCurrent(){
   const r={
     id:'taf-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),
     date:byId('tafDate')?.value||new Date().toISOString().slice(0,10),
-    age,mode,choice,values:vals,points:pts,sum,classification,
+    age,sexo,mode,choice,tests:mode==='5'?['pushup','bar','abs','run','swim']:[choice,'abs','run','swim'],values:vals,points:pts,sum,classification,
     obs:String(byId('tafObs')?.value||'').trim(),
     savedAt:new Date().toISOString()
   };
@@ -10965,9 +11031,9 @@ function otGeneralScoreFor(r,k){
   const age=Number(r?.idade ?? r?.age);
   if(!Number.isFinite(age)||age<18)return null;
   const v=otValue(r,k); if(v==null)return null;
-  if(k==='run')return tafRunScore(age,v);
-  if(k==='swim')return tafSwimScore(age,v);
-  return tafRepScore(k==='pushup'?'pushup':k==='bar'?'bar':'abs',age,v);
+  if(k==='run')return tafRunScore(age,v,r?.sexo||r?.sex);
+  if(k==='swim')return tafSwimScore(age,v,r?.sexo||r?.sex);
+  return tafRepScore(k==='pushup'?'pushup':k==='bar'?'bar':'abs',age,v,r?.sexo||r?.sex);
 }
 function otGeneralCandidate(r,count){
   const base=['run','abs'];
