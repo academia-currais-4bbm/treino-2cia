@@ -9598,6 +9598,15 @@ function renderTAF(){
       <p class="taf-note">Sexo do cadastro: <b>${sexo==='M'?'Masculino':sexo==='F'?'Feminino':'não informado'}</b></p>
     </div>
 
+    <div class="card taf-reference-card">
+      <h3>Consulte as tabelas oficiais do TAF</h3>
+      <p>Confira os índices por sexo, faixa etária e pontuação antes de realizar seu teste.</p>
+      <a href="./Tabelas-Oficiais-TAF.pdf" target="_blank" rel="noopener"
+         style="display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 16px;border-radius:10px;background:var(--accent,#b91c1c);color:#fff;text-decoration:none;font-weight:700;">
+        📄 Abrir tabelas e pontuação do TAF
+      </a>
+    </div>
+
     <div class="card">
       <h3>Configuração</h3>
       <div class="taf-grid">

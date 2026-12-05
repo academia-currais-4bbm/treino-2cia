@@ -1,0 +1,12 @@
+TREINO 2ª CIA — v67.72.68
+Inclusão de consulta às tabelas oficiais do TAF.
+
+ALTERAÇÕES
+- Adicionado, na página Meu TAF e antes de Configuração, um link para abrir o PDF Tabelas-Oficiais-TAF.pdf.
+- O PDF reúne as tabelas de índices por sexo e faixa etária, regras de classificação geral e a retificação da linha de 5 pontos da natação.
+- Nenhuma regra de cálculo ou estrutura do banco de dados foi alterada nesta atualização.
+
+ARQUIVOS
+- app.js
+- Tabelas-Oficiais-TAF.pdf
+- ATUALIZACAO-v67.72.68.txt
