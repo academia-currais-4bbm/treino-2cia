@@ -1,5 +1,5 @@
 const TREINO_2CIA_BUILD='67.72.63';
-/* Treino 2ª CIA — v67.72.63 • integração HYROX no histórico, feed, conquistas e ranking */
+/* Treino 2ª CIA — v67.72.64 • animações HYROX no histórico, feed, conquistas e ranking */
 
 const DATA=window.APP_DATA;
 let currentGroup="", currentListMode="group", currentExercise=null, currentSet=1, timer=90, tick=null;
@@ -930,6 +930,15 @@ function hyroxLoadSession(){try{return JSON.parse(localStorage.getItem(HYROX_SES
 function hyroxSaveSession(state){try{localStorage.setItem(HYROX_SESSION_KEY,JSON.stringify(state))}catch(e){console.warn('Não foi possível salvar a sessão HYROX:',e)}}
 function hyroxFormatTime(ms){const sec=Math.max(0,Math.floor(ms/1000));const h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;return [h,m,s].map(v=>String(v).padStart(2,'0')).join(':')}
 function hyroxElapsed(state){if(!state)return 0;return Math.max(0,Number(state.elapsedBefore)||0)+(state.status==='running'?Math.max(0,Date.now()-(Number(state.segmentStartedAt)||Date.now())):0)}
+// v67.72.64 — GIFs HYROX: reprodução automática e loop contínuo nativo.
+function hyroxStepAnimation(step){
+  if(!step || step.type!=='station')return '';
+  const name=String(step.title||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  if(name.includes('remada na polia baixa'))return 'assets/hyrox/remada-polia-baixa.gif';
+  if(name.includes('burpee'))return 'assets/hyrox/burpee-salto-frente.gif';
+  if(name.includes('avanco'))return 'assets/hyrox/avanco-halteres.gif';
+  return '';
+}
 function hyroxBuildSteps(level){const plan=HYROX_LEVELS[level];if(!plan)return[];const steps=[];plan.stations.forEach((station,i)=>{steps.push({type:'run',title:'Corrida na esteira',detail:`${plan.run} m`,round:i+1});steps.push({type:'station',title:station[0],detail:station[1],round:i+1})});return steps}
 function openHyroxExecution(level){
   hyroxEnterRoute({screen:'execution',level});
@@ -950,7 +959,7 @@ function renderHyroxExecution(state){
     ${isReady?'<div class="hyrox-warmup-card"><b>🚴 AQUECIMENTO</b><span>Utilize a bicicleta ergométrica antes de iniciar o circuito. O aquecimento não entra no tempo total do HYROX.</span></div>':''}
     <div class="hyrox-progress-track"><div style="width:${Math.round((state.stepIndex/state.steps.length)*100)}%"></div></div>
     <div class="hyrox-step-counter">ETAPA ${state.stepIndex+1} DE ${state.steps.length} • VOLTA ${step.round} DE 8</div>
-    <div class="hyrox-current-step"><span>${step.type==='run'?'🏃':'🏋️'}</span><div><small>${step.type==='run'?'CORRIDA':'ESTAÇÃO'}</small><b>${step.title}</b><strong>${step.detail}</strong></div></div>
+    <div class="hyrox-current-step">${hyroxStepAnimation(step)?`<img class="hyrox-step-animation" src="${hyroxStepAnimation(step)}" alt="Demonstração animada: ${hyroxEscape(step.title)}">`:`<span>${step.type==='run'?'🏃':'🏋️'}</span>`}<div><small>${step.type==='run'?'CORRIDA':'ESTAÇÃO'}</small><b>${step.title}</b><strong>${step.detail}</strong></div></div>
     <p class="hyrox-continuous-note">Sem descanso programado. O cronômetro continua durante todas as transições. Ao terminar a etapa, avance manualmente.</p>
     <div class="hyrox-execution-controls">
       ${isReady?'<button class="big red" type="button" onclick="hyroxStart()">CONCLUIR AQUECIMENTO E INICIAR</button>':`<button class="big ${isPaused?'red':'secondary'}" type="button" onclick="hyroxTogglePause()">${isPaused?'RETOMAR':'PAUSAR'}</button>`}

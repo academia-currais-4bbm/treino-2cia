@@ -4267,3 +4267,7 @@ body.admin-modal-open{overflow:hidden}
 .hyrox-official-summary span{font-size:12px;line-height:1.45;color:#ddd}
 .hyrox-official-card .hyrox-station-name small{display:block;margin-top:4px;font-size:11px;line-height:1.4;color:#aaa;font-weight:400}
 .hyrox-rulebook-link{display:block;margin-top:16px;padding:14px;text-align:center;border:1px solid rgba(214,155,54,.45);border-radius:12px;color:#f1cb7a;font-weight:800;text-decoration:none;font-size:12px}
+
+/* v67.72.64 — GIFs HYROX: reprodução automática e loop contínuo nativo. */
+.hyrox-current-step>.hyrox-step-animation{display:block;flex:0 0 104px;width:104px;height:104px;object-fit:contain;border-radius:10px;background:#fff}
+@media(max-width:380px){.hyrox-current-step>.hyrox-step-animation{flex-basis:84px;width:84px;height:84px}}
