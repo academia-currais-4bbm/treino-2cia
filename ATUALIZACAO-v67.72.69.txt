@@ -1,0 +1,18 @@
+TREINO 2ª CIA — v67.72.69
+Documento oficial do TAF aprovado e integrado.
+
+ALTERAÇÕES
+- Atualizado o PDF de consulta para a versão aprovada pelo usuário.
+- Documento com 11 páginas, sem página introdutória.
+- O PDF inicia diretamente pela classificação geral de 5 exercícios e segue com as demais tabelas padronizadas.
+- Mantido o link na página Meu TAF, antes de Configuração.
+
+ARQUIVOS
+- app.js
+- Tabelas-Oficiais-TAF.pdf
+- ATUALIZACAO-v67.72.69.txt
+
+INSTALAÇÃO
+- Substituir app.js na raiz do repositório.
+- Adicionar Tabelas-Oficiais-TAF.pdf na raiz, mantendo exatamente esse nome.
+- O index.html e o banco de dados não precisam ser alterados nesta atualização.
