@@ -1032,6 +1032,13 @@
           <label>Nome
             <input id="adminNewNome" placeholder="Nome do militar">
           </label>
+          <label>Sexo
+            <select id="adminNewSexo" required>
+              <option value="">Selecione</option>
+              <option value="M">Masculino</option>
+              <option value="F">Feminino</option>
+            </select>
+          </label>
           <label>Graduação
             <select id="adminNewGraduacao">
               <option value="">Selecione</option>
@@ -1069,6 +1076,13 @@
           <p class="admin-edit-note">A matrícula é o vínculo do histórico e não pode ser alterada.</p>
           <label>Matrícula<input id="adminEditMatricula" readonly aria-readonly="true"></label>
           <label>Nome<input id="adminEditNome" maxlength="120" placeholder="Nome do militar"></label>
+          <label>Sexo
+            <select id="adminEditSexo" required>
+              <option value="">Selecione</option>
+              <option value="M">Masculino</option>
+              <option value="F">Feminino</option>
+            </select>
+          </label>
           <label>Graduação
             <select id="adminEditGraduacao">
               <option value="">Selecione</option><option>SD BM</option><option>CB BM</option><option>3º SGT BM</option><option>2º SGT BM</option><option>1º SGT BM</option><option>ST BM</option><option>2º TEN BM</option><option>1º TEN BM</option><option>CAP BM</option><option>MAJ BM</option><option>TC BM</option><option>CEL BM</option>
@@ -1142,7 +1156,7 @@
 <script src="cloud-config.js?v=67.7"></script>
 <script src="data.js?v=677233"></script>
 <script src="app.js?v=677265"></script>
-<div id="buildVersion" style="display:none">v67.72.63</div>
+<div id="buildVersion" style="display:none">v67.72.66</div>
 
 <div id="exerciseAdjustModal" class="exercise-adjust-modal" hidden><div class="exercise-adjust-backdrop" onclick="window.closeExerciseAdjust()"></div><section class="exercise-adjust-sheet" role="dialog" aria-modal="true"><div class="exercise-adjust-head"><div><small>AJUSTES DURANTE O TREINO</small><h3 id="exerciseAdjustTitle">Exercício</h3></div><button type="button" class="exercise-adjust-close" onclick="window.closeExerciseAdjust()">×</button></div><div class="exercise-adjust-grid"><label>Séries<input id="exerciseAdjustSets" type="number" min="1" max="20" inputmode="numeric"></label><label>Descanso (seg)<input id="exerciseAdjustRest" type="number" min="0" max="600" step="5" inputmode="numeric"></label></div><div class="exercise-adjust-quick"><button type="button" onclick="window.adjustExerciseSets(-1)">− 1 SÉRIE</button><button type="button" onclick="window.adjustExerciseSets(1)">+ 1 SÉRIE</button></div><button type="button" class="big exercise-change-open" onclick="window.openExerciseChange()">⇄ TROCAR EXERCÍCIO</button>
     <button type="button" class="big red exercise-adjust-save" onclick="window.saveExerciseAdjust()">SALVAR AJUSTES</button><p class="exercise-adjust-note">Os ajustes valem para esta execução e não alteram o Ranking.</p></section></div>

@@ -1,0 +1,11 @@
+ATUALIZAÇÃO v67.72.66 — PREPARAÇÃO DO NOVO MEU TAF
+
+- Cadastro administrativo de militares passa a exigir sexo (Masculino/Feminino).
+- Edição de militares permite preencher/corrigir o sexo de cadastros antigos.
+- Listagem administrativa identifica militares sem sexo cadastrado.
+- Login e validação de sessão passam a receber o sexo do cadastro pelas funções Supabase *_v2.
+- Meu TAF passa a apresentar as modalidades de 5 exercícios e 4 exercícios (38+), com as duas flexões na modalidade de 5 e escolha de uma flexão na modalidade de 4.
+- Natação aparece como prova obrigatória e a classificação geral considera as escalas de 40 e 50 pontos informadas.
+- O salvamento do resultado permanece bloqueado temporariamente até a conferência e integração completa das tabelas oficiais masculinas e femininas, evitando pontuação incorreta.
+
+IMPORTANTE: a migração SQL das funções *_v2 precisa estar aplicada no Supabase.

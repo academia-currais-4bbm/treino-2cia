@@ -3754,7 +3754,7 @@ function renderHistory(){
     </div>
     ${tafList.length
       ? tafList.slice(0,30).map(r=>{
-          const max=r.mode==='4'?40:30;
+          const max=r.mode==='4'?40:50;
           const d=new Date((r.date||'')+'T12:00:00');
           const dateText=Number.isNaN(d.getTime())?String(r.date||''):d.toLocaleDateString('pt-BR');
           return `<div class="history-taf-item">
@@ -3763,8 +3763,8 @@ function renderHistory(){
               <div class="history-taf-result"><strong>${r.sum}/${max}</strong><span>${escapeCustomHtml(r.classification||'')}</span></div>
             </div>
             <div class="history-taf-data">
-              ${r.mode==='4'||r.choice==='pushup'?`<span>Flexão <b>${Number.isFinite(r.values?.pushup)?r.values.pushup:'—'}</b> • ${r.points?.pushup??'—'} pts</span>`:''}
-              ${r.mode==='4'||r.choice==='bar'?`<span>Barra <b>${Number.isFinite(r.values?.bar)?r.values.bar:'—'}</b> • ${r.points?.bar??'—'} pts</span>`:''}
+              ${r.mode==='5'||r.choice==='pushup'?`<span>Flexão <b>${Number.isFinite(r.values?.pushup)?r.values.pushup:'—'}</b> • ${r.points?.pushup??'—'} pts</span>`:''}
+              ${r.mode==='5'||r.choice==='bar'?`<span>Barra <b>${Number.isFinite(r.values?.bar)?r.values.bar:'—'}</b> • ${r.points?.bar??'—'} pts</span>`:''}
               <span>Abdominal <b>${Number.isFinite(r.values?.abs)?r.values.abs:'—'}</b> • ${r.points?.abs??'—'} pts</span>
               <span>Corrida <b>${tafFmtTime(r.values?.run)}</b> • ${r.points?.run??'—'} pts</span>
               ${r.values?.swim!=null?`<span>Natação extra <b>${tafFmtTime(r.values.swim)}</b> • ${r.points?.swim??'—'} pts</span>`:''}
@@ -9078,9 +9078,9 @@ async function cloudLogin(){
   if(!matricula){cloudMsg('Informe sua matrícula.','error');return;}
   cloudMsg('Verificando matrícula…');
   try{
-    const row=await cloudRpc('entrar_por_matricula',{p_matricula:matricula});
+    const row=await cloudRpc('entrar_por_matricula_v2',{p_matricula:matricula});
     if(!row?.autorizado||!row?.token){cloudMsg('Matrícula não autorizada. Procure o administrador.','error');return;}
-    const nextSession={token:row.token,matricula:cloudNormalize(row.matricula||matricula),nome:row.nome||'Militar',graduacao:row.graduacao||''};
+    const nextSession={token:row.token,matricula:cloudNormalize(row.matricula||matricula),nome:row.nome||'Militar',graduacao:row.graduacao||'',sexo:row.sexo||''};
     cloudEnsureOwner(nextSession.matricula,true);
     cloudSaveSession(nextSession);
     await cloudInitialSync(true);
@@ -9100,12 +9100,13 @@ async function cloudValidate(){
   if(!cloudSession?.token)return false;
   if(!navigator.onLine)return null;
   try{
-    const row=await cloudRpc('validar_sessao_militar',{p_token:cloudSession.token});
+    const row=await cloudRpc('validar_sessao_militar_v2',{p_token:cloudSession.token});
     if(row?.valido===false)return false;
     if(!row || row?.valido!==true)return null;
     cloudSession.nome=row.nome||cloudSession.nome;
     cloudSession.graduacao=row.graduacao||cloudSession.graduacao;
     cloudSession.matricula=row.matricula||cloudSession.matricula;
+    cloudSession.sexo=row.sexo||cloudSession.sexo||'';
     cloudSaveSession(cloudSession);
     return true;
   }catch(e){
@@ -9498,20 +9499,20 @@ function tafSwimScore(age,sec){
   return 0;
 }
 function tafClassify(sum,count,zeroed){
-  if(zeroed)return {label:'INAPTO',cls:'bad'};
+  // Classificação geral conforme as tabelas oficiais recebidas.
   if(count===4){
     if(sum<=8)return {label:'INAPTO',cls:'bad'};
-    if(sum<=18)return {label:'REGULAR',cls:'warn'};
-    if(sum<=28)return {label:'BOM',cls:'ok'};
-    if(sum<=36)return {label:'MUITO BOM',cls:'great'};
-    return {label:'EXCEPCIONAL',cls:'excellent'};
+    if(sum<=18)return {label:'APTO REGULAR',cls:'warn'};
+    if(sum<=28)return {label:'APTO BOM',cls:'ok'};
+    if(sum<=36)return {label:'APTO MUITO BOM',cls:'great'};
+    return {label:'APTO EXCEPCIONAL',cls:'excellent'};
   }
-  if(count===3){
-    if(sum<=6)return {label:'INAPTO',cls:'bad'};
-    if(sum<=14)return {label:'REGULAR',cls:'warn'};
-    if(sum<=22)return {label:'BOM',cls:'ok'};
-    if(sum<=27)return {label:'MUITO BOM',cls:'great'};
-    return {label:'EXCEPCIONAL',cls:'excellent'};
+  if(count===5){
+    if(sum<=10)return {label:'INAPTO',cls:'bad'};
+    if(sum<=23)return {label:'APTO REGULAR',cls:'warn'};
+    if(sum<=36)return {label:'APTO BOM',cls:'ok'};
+    if(sum<=45)return {label:'APTO MUITO BOM',cls:'great'};
+    return {label:'APTO EXCEPCIONAL',cls:'excellent'};
   }
   return {label:'—',cls:''};
 }
@@ -9523,11 +9524,13 @@ function renderTAF(){
   const box=byId('tafContent'); if(!box)return;
   const p=tafGetProfile();
   const rec=tafGetRecords();
+  const sexo=String(cloudSession?.sexo||'').toUpperCase();
   box.innerHTML=`
     <div class="taf-hero">
       <span class="eyebrow">APTIDÃO FÍSICA • CBMRN</span>
       <h3>Meu TAF</h3>
       <p>Registre seus índices oficiais e acompanhe sua evolução individual.</p>
+      <p class="taf-note">Sexo do cadastro: <b>${sexo==='M'?'Masculino':sexo==='F'?'Feminino':'não informado'}</b></p>
     </div>
 
     <div class="card">
@@ -9538,11 +9541,11 @@ function renderTAF(){
         </label>
         <label>Modalidade
           <select id="tafMode" onchange="tafProfileChanged()">
-            <option value="4" ${String(p.mode||'4')==='4'?'selected':''}>4 exercícios</option>
-            <option value="3" ${String(p.mode)==='3'?'selected':''}>3 exercícios (38+)</option>
+            <option value="5" ${String(p.mode||'5')==='5'?'selected':''}>5 exercícios</option>
+            <option value="4" ${String(p.mode)==='4'?'selected':''}>4 exercícios (38+)</option>
           </select>
         </label>
-        <label id="tafChoiceWrap" style="display:none">Escolha da força
+        <label id="tafChoiceWrap" style="display:none">Escolha uma flexão
           <select id="tafChoice" onchange="tafProfileChanged()">
             <option value="pushup" ${p.choice==='pushup'?'selected':''}>Flexão no chão</option>
             <option value="bar" ${p.choice==='bar'?'selected':''}>Flexão na barra</option>
@@ -9570,7 +9573,7 @@ function renderTAF(){
 
       <div class="taf-extra">
         <div>
-          <span class="eyebrow">EXERCÍCIO EXTRA • NÃO ALTERA O TAF PRINCIPAL</span>
+          <span class="eyebrow">PROVA OBRIGATÓRIA DO TAF</span>
           <h3>Natação 100 m</h3>
         </div>
         <label>Seu tempo<input id="tafSwim" placeholder="Digite 140 → 1:40" inputmode="numeric" maxlength="5" oninput="tafTimeInput(this);tafPreview()"></label>
@@ -9597,20 +9600,25 @@ function renderTAF(){
 }
 function tafProfileChanged(save=true){
   const age=Number(byId('tafAge')?.value||0);
-  const mode=String(byId('tafMode')?.value||'4');
+  let mode=String(byId('tafMode')?.value||'5');
   const choice=String(byId('tafChoice')?.value||'pushup');
+  if(age>0&&age<38){mode='5';if(byId('tafMode'))byId('tafMode').value='5';}
   const wrap=byId('tafChoiceWrap');
   const note=byId('tafRuleNote');
-  if(wrap)wrap.style.display=mode==='3'?'block':'none';
+  if(wrap)wrap.style.display=mode==='4'?'block':'none';
   if(note){
-    if(mode==='3'&&age<38)note.innerHTML='<b>3 exercícios:</b> disponível apenas para militar com 38 anos ou mais.';
-    else if(mode==='3')note.innerHTML='<b>3 exercícios:</b> corrida + abdominal + escolha entre flexão no chão ou barra.';
-    else note.innerHTML='<b>4 exercícios:</b> corrida + abdominal + flexão no chão + barra.';
+    if(mode==='4'&&age<38)note.innerHTML='<b>Modalidade indisponível:</b> a opção de 4 exercícios é permitida somente a partir de 38 anos.';
+    else if(mode==='4')note.innerHTML='<b>4 exercícios:</b> abdominal + corrida + natação + escolha entre flexão no chão ou barra.';
+    else note.innerHTML='<b>5 exercícios:</b> flexão no chão + flexão na barra + abdominal + corrida + natação.';
   }
   if(save)tafSaveProfile({age,mode,choice});
   tafPreview();
 }
 function tafPreview(){
+  const sexo=String(cloudSession?.sexo||'').toUpperCase();
+  const previewBox=byId('tafPreviewBox');
+  if(!['M','F'].includes(sexo)){if(previewBox)previewBox.innerHTML='<div><span>Resultado</span><b>SEXO NÃO INFORMADO NO CADASTRO</b></div><div><span>Classificação</span><b>—</b></div>';return;}
+  if(previewBox)previewBox.innerHTML='<div><span>Resultado</span><b>TABELAS OFICIAIS EM CONFERÊNCIA</b></div><div><span>Classificação</span><b>O cálculo será liberado após conferência de todas as tabelas por sexo</b></div>';return;
   const age=Number(byId('tafAge')?.value||0);
   const mode=String(byId('tafMode')?.value||'4');
   const choice=String(byId('tafChoice')?.value||'pushup');
@@ -9639,19 +9647,22 @@ function tafPreview(){
   if(byId('tafSwimGoalPace'))byId('tafSwimGoalPace').textContent=tafPaceSwim(swimGoal);
 
   let selected=[];
-  if(mode==='4')selected=[pp,bp,ap,rp];
-  else selected=[choice==='pushup'?pp:bp,ap,rp];
+  if(mode==='5')selected=[pp,bp,ap,rp,sp];
+  else selected=[choice==='pushup'?pp:bp,ap,rp,sp];
   const complete=selected.every(x=>x!=null);
   const sum=selected.reduce((a,b)=>a+(b||0),0);
   const zeroed=complete&&selected.some(x=>x===0);
-  const cls=complete?tafClassify(sum,mode==='4'?4:3,zeroed):{label:'PREENCHA OS ÍNDICES',cls:''};
+  const cls=complete?tafClassify(sum,mode==='4'?4:5,zeroed):{label:'PREENCHA OS ÍNDICES',cls:''};
   const box=byId('tafPreviewBox');
-  if(box)box.innerHTML=`<div><span>Pontuação principal</span><b>${complete?sum:'—'}${complete?` / ${mode==='4'?40:30}`:''}</b></div><div><span>Classificação</span><b class="${cls.cls}">${cls.label}</b></div>`;
+  if(box)box.innerHTML=`<div><span>Pontuação principal</span><b>${complete?sum:'—'}${complete?` / ${mode==='4'?40:50}`:''}</b></div><div><span>Classificação</span><b class="${cls.cls}">${cls.label}</b></div>`;
 }
 function tafSaveCurrent(){
   const age=Number(byId('tafAge')?.value||0), mode=String(byId('tafMode')?.value||'4'), choice=String(byId('tafChoice')?.value||'pushup');
   if(age<18){alert('Informe a idade do militar.');return}
-  if(mode==='3'&&age<38){alert('A opção de 3 exercícios é permitida somente a partir de 38 anos.');return}
+  if(mode==='4'&&age<38){alert('A opção de 4 exercícios é permitida somente a partir de 38 anos.');return}
+  const sexo=String(cloudSession?.sexo||'').toUpperCase();
+  if(!['M','F'].includes(sexo)){alert('O sexo do militar não está informado no cadastro. Solicite ao administrador que atualize o cadastro antes de realizar o TAF.');return}
+  alert('O cálculo oficial do TAF está temporariamente bloqueado enquanto conferimos todas as tabelas por sexo. Nenhum resultado foi salvo.');return;
   const vals={
     pushup:Number(byId('tafPushup')?.value),
     bar:Number(byId('tafBar')?.value),
@@ -9668,9 +9679,9 @@ function tafSaveCurrent(){
     run:vals.run!=null?tafRunScore(age,vals.run):null,
     swim:vals.swim!=null?tafSwimScore(age,vals.swim):null
   };
-  const selected=mode==='4'?[pts.pushup,pts.bar,pts.abs,pts.run]:[choice==='pushup'?pts.pushup:pts.bar,pts.abs,pts.run];
+  const selected=mode==='5'?[pts.pushup,pts.bar,pts.abs,pts.run,pts.swim]:[choice==='pushup'?pts.pushup:pts.bar,pts.abs,pts.run,pts.swim];
   if(!selected.every(x=>x!=null)){alert('Preencha todos os índices obrigatórios do TAF principal.');return}
-  const sum=selected.reduce((a,b)=>a+b,0), zeroed=selected.some(x=>x===0), classification=tafClassify(sum,mode==='4'?4:3,zeroed).label;
+  const sum=selected.reduce((a,b)=>a+b,0), zeroed=selected.some(x=>x===0), classification=tafClassify(sum,mode==='4'?4:5,zeroed).label;
   const r={
     id:'taf-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),
     date:byId('tafDate')?.value||new Date().toISOString().slice(0,10),
@@ -9694,14 +9705,14 @@ function tafRenderHistory(){
   box.innerHTML=list.map(r=>`
     <div class="taf-history-item">
       <div class="taf-history-head"><div><b>${new Date(r.date+'T12:00:00').toLocaleDateString('pt-BR')}</b><small>${r.mode} exercícios • ${r.age} anos</small></div><button onclick="tafDelete('${r.id}')">×</button></div>
-      <div class="taf-history-score"><strong>${r.sum}/${r.mode==='4'?40:30}</strong><span>${r.classification}</span></div>
+      <div class="taf-history-score"><strong>${r.sum}/${r.mode==='4'?40:50}</strong><span>${r.classification}</span></div>
       <div class="taf-history-grid">
-        ${r.mode==='4'||r.choice==='pushup'?`<span>Flexão: <b>${Number.isFinite(r.values.pushup)?r.values.pushup:'—'}</b> (${r.points.pushup??'—'} pts)</span>`:''}
-        ${r.mode==='4'||r.choice==='bar'?`<span>Barra: <b>${Number.isFinite(r.values.bar)?r.values.bar:'—'}</b> (${r.points.bar??'—'} pts)</span>`:''}
+        ${r.mode==='5'||r.choice==='pushup'?`<span>Flexão: <b>${Number.isFinite(r.values.pushup)?r.values.pushup:'—'}</b> (${r.points.pushup??'—'} pts)</span>`:''}
+        ${r.mode==='5'||r.choice==='bar'?`<span>Barra: <b>${Number.isFinite(r.values.bar)?r.values.bar:'—'}</b> (${r.points.bar??'—'} pts)</span>`:''}
         <span>Abdominal: <b>${Number.isFinite(r.values.abs)?r.values.abs:'—'}</b> (${r.points.abs??'—'} pts)</span>
         <span>Corrida: <b>${tafFmtTime(r.values.run)}</b> • ${tafPace1600(r.values.run)} (${r.points.run??'—'} pts)</span>
         ${r.values.runGoal!=null?`<span>Meta corrida: <b>${tafFmtTime(r.values.runGoal)}</b> • ${tafPace1600(r.values.runGoal)}</span>`:''}
-        ${r.values.swim!=null?`<span>Natação extra: <b>${tafFmtTime(r.values.swim)}</b> • ${tafPaceSwim(r.values.swim)} (${r.points.swim??'—'} pts)</span>`:''}
+        ${r.values.swim!=null?`<span>Natação: <b>${tafFmtTime(r.values.swim)}</b> • ${tafPaceSwim(r.values.swim)} (${r.points.swim??'—'} pts)</span>`:''}
         ${r.values.swimGoal!=null?`<span>Meta natação: <b>${tafFmtTime(r.values.swimGoal)}</b> • ${tafPaceSwim(r.values.swimGoal)}</span>`:''}
       </div>
       ${r.obs?`<small class="taf-history-obs">${escapeCustomHtml(r.obs)}</small>`:''}
@@ -9816,7 +9827,7 @@ async function adminLoadMilitares(){
   const list=document.getElementById('adminMilitaryList');
   if(list) list.innerHTML='<div class="admin-loading">Carregando militares…</div>';
   try{
-    const res=await cloudApi('/rest/v1/rpc/admin_listar_militares',{
+    const res=await cloudApi('/rest/v1/rpc/admin_listar_militares_v2',{
       method:'POST',
       body:JSON.stringify({p_token:adminSessionToken})
     });
@@ -9847,7 +9858,7 @@ function adminRenderMilitares(){
     <div class="admin-military-row ${m.ativo?'':'is-inactive'}">
       <div class="admin-military-main">
         <b>${adminEscape(m.nome||'Sem nome')}</b>
-        <span>${adminEscape(m.graduacao||'')} • Matrícula ${adminEscape(m.matricula||'')}</span>
+        <span>${adminEscape(m.graduacao||'')} • ${m.sexo==='M'?'Masculino':m.sexo==='F'?'Feminino':'SEXO NÃO INFORMADO'} • Matrícula ${adminEscape(m.matricula||'')}</span>
       </div>
       <div class="admin-military-actions">
         <button class="admin-edit" type="button"
@@ -9872,6 +9883,7 @@ function adminOpenEditMilitary(matricula){
   document.getElementById('adminEditMatricula').value=String(m.matricula||'');
   document.getElementById('adminEditNome').value=String(m.nome||'');
   document.getElementById('adminEditGraduacao').value=String(m.graduacao||'');
+  document.getElementById('adminEditSexo').value=String(m.sexo||'');
   document.getElementById('adminEditMilitaryMessage').textContent='';
   overlay.hidden=false;
   document.body.classList.add('admin-modal-open');
@@ -9887,15 +9899,17 @@ async function adminSaveMilitaryEdit(){
   const matricula=cloudNormalize(document.getElementById('adminEditMatricula')?.value);
   const nome=String(document.getElementById('adminEditNome')?.value||'').trim();
   const graduacao=String(document.getElementById('adminEditGraduacao')?.value||'').trim();
+  const sexo=String(document.getElementById('adminEditSexo')?.value||'').trim();
   const msg=document.getElementById('adminEditMilitaryMessage');
-  if(!matricula||!nome||!graduacao){if(msg){msg.textContent='Preencha nome e graduação.';msg.className='admin-message error'}return;}
+  if(!matricula||!nome||!graduacao||!['M','F'].includes(sexo)){if(msg){msg.textContent='Preencha nome, graduação e sexo.';msg.className='admin-message error'}return;}
   if(msg){msg.textContent='Salvando alterações…';msg.className='admin-message'}
   try{
-    const row=await cloudRpc('admin_editar_militar_v6759',{
+    const row=await cloudRpc('admin_editar_militar_v2',{
       p_token:adminSessionToken,
       p_matricula:matricula,
       p_nome:nome,
-      p_graduacao:graduacao
+      p_graduacao:graduacao,
+      p_sexo:sexo
     });
     if(row?.salvo!==true)throw new Error('Alteração não confirmada');
     if(msg){msg.textContent='Dados atualizados com sucesso.';msg.className='admin-message success'}
@@ -9903,6 +9917,7 @@ async function adminSaveMilitaryEdit(){
     if(cloudSession?.matricula===matricula){
       cloudSession.nome=row.nome||nome;
       cloudSession.graduacao=row.graduacao||graduacao;
+      cloudSession.sexo=row.sexo||sexo;
       cloudSaveSession(cloudSession);
       cloudRenderUser();
     }
@@ -9918,17 +9933,19 @@ async function adminSaveMilitary(){
   const matricula=cloudNormalize(document.getElementById('adminNewMatricula')?.value);
   const nome=String(document.getElementById('adminNewNome')?.value||'').trim();
   const graduacao=String(document.getElementById('adminNewGraduacao')?.value||'').trim();
-  if(!matricula||!nome||!graduacao){
-    adminMsg('Preencha matrícula, nome e graduação.','error');
+  const sexo=String(document.getElementById('adminNewSexo')?.value||'').trim();
+  if(!matricula||!nome||!graduacao||!['M','F'].includes(sexo)){
+    adminMsg('Preencha matrícula, nome, graduação e sexo.','error');
     return;
   }
   adminMsg('Salvando militar…');
   try{
-    const row=await cloudRpc('admin_salvar_militar',{
+    const row=await cloudRpc('admin_salvar_militar_v2',{
       p_token:adminSessionToken,
       p_matricula:matricula,
       p_nome:nome,
       p_graduacao:graduacao,
+      p_sexo:sexo,
       p_ativo:true
     });
     if(row?.salvo!==true){
@@ -9938,6 +9955,7 @@ async function adminSaveMilitary(){
     document.getElementById('adminNewMatricula').value='';
     document.getElementById('adminNewNome').value='';
     document.getElementById('adminNewGraduacao').value='';
+    document.getElementById('adminNewSexo').value='';
     adminMsg('Militar salvo com sucesso.','success');
     await adminLoadMilitares();
   }catch(e){
