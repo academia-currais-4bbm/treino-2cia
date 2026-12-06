@@ -8895,17 +8895,26 @@ async function cloudRpc(fn,payload={}){
   return Array.isArray(data)?data[0]:data;
 }
 
-/* V67.72.34 — avisos de atualização individualizados por matrícula no Supabase. */
+/* V67.72.71 — aviso de atualização permanece aberto até o militar fechar no X. */
 let v677234NoticeCheckPromise=null;
 let v677234NoticeShownThisPage=false;
-let v677234NoticeTimer=null;
 let v677234NoticeScheduleTimer=null;
-function v677234CloseUpdateNotice(){
+let v677234PendingNoticeId=null;
+let v677234NoticeClosing=false;
+async function v677234CloseUpdateNotice(){
   const toast=document.getElementById('appUpdateToast');
-  if(!toast)return;
+  if(!toast||!toast.classList.contains('show')||v677234NoticeClosing)return;
+  v677234NoticeClosing=true;
   toast.classList.remove('show');
   toast.setAttribute('aria-hidden','true');
-  if(v677234NoticeTimer){clearTimeout(v677234NoticeTimer);v677234NoticeTimer=null;}
+  const noticeId=v677234PendingNoticeId;
+  v677234PendingNoticeId=null;
+  if(noticeId&&cloudSession?.token&&navigator.onLine&&cloudConfigured()){
+    try{
+      await cloudRpc('atualizacoes_app_marcar_vista_v1',{p_token:cloudSession.token,p_atualizacao_id:String(noticeId)});
+    }catch(e){console.warn('Não foi possível registrar a visualização do aviso após o fechamento:',e);}
+  }
+  v677234NoticeClosing=false;
 }
 function v677234IsWorkoutBusy(){
   try{
@@ -8949,14 +8958,10 @@ async function v677234CheckUpdateNotice(){
     if(!toast||!title||!message)return false;
     title.textContent=String(notice.titulo||'Atualização do Treino 2ª CIA');
     message.textContent=String(notice.mensagem||'Há uma novidade disponível no aplicativo.');
+    v677234PendingNoticeId=String(notice.id);
     toast.classList.add('show');
     toast.setAttribute('aria-hidden','false');
     v677234NoticeShownThisPage=true;
-    if(v677234NoticeTimer)clearTimeout(v677234NoticeTimer);
-    v677234NoticeTimer=setTimeout(v677234CloseUpdateNotice,7000);
-    try{
-      await cloudRpc('atualizacoes_app_marcar_vista_v1',{p_token:cloudSession.token,p_atualizacao_id:String(notice.id)});
-    }catch(e){console.warn('Não foi possível registrar a visualização do aviso:',e);}
     return true;
   })().finally(()=>{v677234NoticeCheckPromise=null;});
   return v677234NoticeCheckPromise;

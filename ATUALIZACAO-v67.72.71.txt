@@ -1,0 +1,15 @@
+TREINO 2ª CIA — ATUALIZAÇÃO v67.72.71
+
+AVISO DE ATUALIZAÇÃO COM FECHAMENTO MANUAL
+- A notificação de novidades não desaparece mais automaticamente após 7 segundos.
+- O aviso permanece visível até o militar tocar no botão X.
+- A visualização individual só é registrada no Supabase depois que o militar fecha o aviso.
+- Se o aplicativo for fechado antes de o militar tocar no X, o aviso poderá aparecer novamente na próxima abertura.
+
+ARQUIVOS ALTERADOS
+- app.js
+- index.html
+- styles.css (nenhuma mudança visual; mantido no pacote para atualização conjunta/cache)
+- sw.js
+
+Não foram realizadas alterações no banco de dados/Supabase.
