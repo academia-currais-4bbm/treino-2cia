@@ -9601,7 +9601,7 @@ function renderTAF(){
     <div class="card taf-reference-card">
       <h3>Consulte as tabelas oficiais do TAF</h3>
       <p>Confira os índices por sexo, faixa etária e pontuação antes de realizar seu teste.</p>
-      <a href="./Tabelas-Oficiais-TAF.pdf" target="_blank" rel="noopener"
+      <a href="./Tabelas-Oficiais-TAF.pdf?v=67.72.70" target="_blank" rel="noopener"
          style="display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 16px;border-radius:10px;background:var(--accent,#b91c1c);color:#fff;text-decoration:none;font-weight:700;">
         📄 Abrir tabelas e pontuação do TAF
       </a>

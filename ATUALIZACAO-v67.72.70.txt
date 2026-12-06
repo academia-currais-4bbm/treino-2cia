@@ -1,0 +1,14 @@
+TREINO 2ª CIA — v67.72.70
+Correção do cache do PDF oficial do TAF.
+
+ALTERAÇÃO
+- O link do PDF agora utiliza parâmetro de versão (?v=67.72.70) para evitar que navegador/CDN reutilize a cópia antiga em cache.
+- O PDF aprovado foi mantido com o mesmo nome e incluído novamente no pacote.
+
+INSTALAÇÃO IMPORTANTE
+1. Substitua app.js na raiz do repositório.
+2. SUBSTITUA/ENVIE POR CIMA o arquivo Tabelas-Oficiais-TAF.pdf existente na raiz. Não mantenha a versão antiga.
+3. Aguarde a publicação e abra Meu TAF novamente.
+4. Se ainda aparecer conteúdo antigo, faça uma atualização forçada/limpe o cache do site.
+
+Não é necessário alterar index.html nem executar SQL.
