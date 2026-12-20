@@ -3400,7 +3400,6 @@ function v6749RenderPerformance(celebrate=false){
 function v6750Escape(s){return String(s??'').replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]))}
 function v6750PriorRecords(record){return workoutHistory().filter(w=>String(w?.atividadeId||'')!==String(record?.atividadeId||''))}
 function v6750Qualifies(record){
-  if(record?.importedFromZepp===true||record?.rankingExcluded===true)return false;
   if(['swim','run'].includes(record?.cardioMachine)||record?.workoutType==='core'||record?.rankingCategory==='core')return false;
   if(record?.workoutType==='hyrox'||record?.rankingCategory==='hyrox')return Number(record.duration||0)>=30;
   if(record?.cardioMachine)return Number(record.duration||0)>=30;
@@ -3408,7 +3407,6 @@ function v6750Qualifies(record){
   return Number(record.exercisesDone||record.exerciseCount||0)>=3 && Number(record.sets||0)>=6;
 }
 function v6750RankingLine(record){
-  if(record?.importedFromZepp===true||record?.rankingExcluded===true)return {icon:'⌚',title:'Importado do Zepp',text:'Treino importado do Zepp/Amazfit: entra só no histórico, sem ponto no Ranking.',kind:'neutral'};
   if(record?.cardioMachine==='swim')return {icon:'🏊',title:'Registro esportivo',text:'Natação não pontua no Ranking de Frequência.',kind:'neutral'};
   if(record?.cardioMachine==='run')return {icon:'🏃‍♂️',title:'Registro esportivo',text:'Corrida não pontua no Ranking de Frequência.',kind:'neutral'};
   if(record?.workoutType==='core'||record?.rankingCategory==='core')return {icon:'🛡️',title:'Registro esportivo',text:'Core não pontua no Ranking de Frequência.',kind:'neutral'};
@@ -3608,386 +3606,11 @@ function v6750OpenFeed(){
   try{if(typeof v6738LoadFeed==='function')v6738LoadFeed(true)}catch(e){}
   setTimeout(()=>document.querySelector('.sports-feed-shell')?.scrollIntoView({behavior:'smooth',block:'start'}),260);
 }
-
-/* ===== Exportar para o Strava (arquivo TCX manual, sem assinatura/API) =====
-   Gera um .tcx com os dados reais do registro, sem GPS/rota inventados.
-   IMPORTANTE (teste real de 2026-12-20): o Strava lê duração/distância dos
-   <Trackpoint> (tempo em cada ponto) e IGNORA os totais do <Lap> e o
-   <Notes> para título/descrição — sem Track a atividade entra zerada
-   ("Corrida da tarde", 0 km, 0s). Por isso geramos Track com pontos a
-   cada 60s (início e fim sempre), distância acumulada proporcional e
-   sem posição GPS. Título e Descrição são preenchidos pelo militar na
-   tela de envio do Strava; o aviso após baixar traz o texto pronto.
-   A importação é feita pelo militar no navegador (o app do Strava não
-   importa arquivo): strava.com em modo computador -> + -> Enviar
-   atividade -> Arquivo. Não altera ranking, feed, sincronização ou login. */
-function stravaXmlEscape(value){
-  return String(value??'').replace(/[<>&'"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&apos;','"':'&quot;'}[c]));
-}
-function stravaParseClockSeconds(value){
-  const parts=String(value||'').trim().split(':').map(Number);
-  if(parts.length<2||parts.length>3||parts.some(n=>!Number.isFinite(n)||n<0))return 0;
-  return parts.reduce((total,n)=>total*60+n,0);
-}
-function stravaWorkoutInfo(w){
-  if(!w)return null;
-  let sport='Other',label='Treino';
-  if(w.cardioMachine&&typeof CARDIO_MACHINE_META!=='undefined'&&CARDIO_MACHINE_META[w.cardioMachine]){
-    label=CARDIO_MACHINE_META[w.cardioMachine].label;
-    if(w.cardioMachine==='run'||w.cardioMachine==='treadmill')sport='Running';
-    else if(w.cardioMachine==='bike')sport='Biking';
-  }else if(w.workoutType==='hyrox'||w.rankingCategory==='hyrox'){
-    label=String(w.plan||'HYROX').trim()||'HYROX';
-  }else if(w.workoutType==='core'||w.rankingCategory==='core'){
-    label='Core Operacional';
-  }else if(w.workoutType==='free'){
-    label='Treino livre';
-  }else{
-    label=String(w.plan||'Musculação').trim()||'Musculação';
-  }
-  let durationSeconds=Math.round(Number(w.cardioDurationSeconds)||0);
-  if(!durationSeconds&&w.hyroxTime)durationSeconds=stravaParseClockSeconds(w.hyroxTime);
-  if(!durationSeconds)durationSeconds=Math.round((Number(w.duration)||0)*60);
-  let distanceMeters=0;
-  if(Number(w.swimDistanceMeters)>0)distanceMeters=Math.round(Number(w.swimDistanceMeters));
-  else if(Number(w.rowerDistanceMeters)>0)distanceMeters=Math.round(Number(w.rowerDistanceMeters));
-  else if(Number(w.cardioDistanceKm)>0)distanceMeters=Math.round(Number(w.cardioDistanceKm)*1000);
-  const details=[];
-  if(w.workoutType==='free'&&(w.muscleGroups||[]).length)details.push('Grupos: '+w.muscleGroups.join(', '));
-  if(Number(w.exercisesDone)>0)details.push(Number(w.exercisesDone)+' exercícios');
-  if(Number(w.sets)>0)details.push(Number(w.sets)+' séries');
-  if(Number(w.volume)>0)details.push(Number(w.volume).toLocaleString('pt-BR')+' kg de volume');
-  if(Array.isArray(w.hyroxStations)&&w.hyroxStations.length)details.push('Estações: '+w.hyroxStations.map(x=>x?.name||x).filter(Boolean).join(', '));
-  if(w.activityLocationLabel)details.push('Local: '+w.activityLocationLabel);
-  return {sport,label,durationSeconds,distanceMeters,details,
-    calories:Number(w.cardioCalories)>0?Math.round(Number(w.cardioCalories)):0,
-    hrAvg:Number(w.bikeHrAvg)>0?Math.round(Number(w.bikeHrAvg)):0,
-    hrMax:Number(w.bikeHrMax)>0?Math.round(Number(w.bikeHrMax)):0};
-}
-function stravaBuildTcx(w){
-  const info=stravaWorkoutInfo(w);
-  if(!info||info.durationSeconds<1)throw new Error('Treino sem duração registrada.');
-  let started=w.startedAt?new Date(w.startedAt):null;
-  if(!started||Number.isNaN(started.getTime())){
-    const ended=new Date(w.date);
-    if(Number.isNaN(ended.getTime()))throw new Error('Treino sem data válida.');
-    started=new Date(ended.getTime()-info.durationSeconds*1000);
-  }
-  const iso=started.toISOString();
-  const title=info.label+' — Treino 2ª Cia / 4º BBM';
-  const description='Treino registrado no aplicativo Treino 2ª Cia, da 2ª Companhia do 4º Batalhão de Bombeiros Militar, Currais Novos/RN. Conheça: https://academia-currais-4bbm.github.io/treino-2cia/ — DISCIPLINA • TREINO • PRONTIDÃO'
-    +(info.details.length?' Detalhes: '+info.details.join(' • ')+'.':'');
-  const notes=title+'. '+description;
-  /* Trackpoints: o Strava calcula tempo/distância a partir deles.
-     Um ponto a cada 60s, sempre incluindo início (0s) e fim (duração
-     total); distância acumulada proporcional, fechando no total real.
-     Sem <Position>: nenhuma rota GPS é inventada. FC só entra se houver
-     FC média real registrada no treino. */
-  const offsets=[];
-  for(let s=0;s<info.durationSeconds;s+=60)offsets.push(s);
-  if(offsets[offsets.length-1]!==info.durationSeconds)offsets.push(info.durationSeconds);
-  const trackpoints=offsets.map(sec=>{
-    const time=new Date(started.getTime()+sec*1000).toISOString();
-    const dist=info.distanceMeters>0
-      ?'<DistanceMeters>'+Math.round(info.distanceMeters*sec/info.durationSeconds)+'</DistanceMeters>':'';
-    const hr=info.hrAvg>0
-      ?'<HeartRateBpm><Value>'+info.hrAvg+'</Value></HeartRateBpm>':'';
-    return '<Trackpoint><Time>'+time+'</Time>'+dist+hr+'</Trackpoint>';
-  }).join('');
-  const lap=[
-    '<TotalTimeSeconds>'+info.durationSeconds+'</TotalTimeSeconds>',
-    info.distanceMeters>0?'<DistanceMeters>'+info.distanceMeters+'</DistanceMeters>':'',
-    info.calories>0?'<Calories>'+info.calories+'</Calories>':'',
-    info.hrAvg>0?'<AverageHeartRateBpm><Value>'+info.hrAvg+'</Value></AverageHeartRateBpm>':'',
-    info.hrMax>0?'<MaximumHeartRateBpm><Value>'+info.hrMax+'</Value></MaximumHeartRateBpm>':'',
-    '<Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod>',
-    '<Track>'+trackpoints+'</Track>'
-  ].join('');
-  const creator='<Creator xsi:type="Device_t"><Name>Treino 2ª Cia</Name>'
-    +'<UnitId>0</UnitId><ProductID>0</ProductID>'
-    +'<Version><VersionMajor>1</VersionMajor><VersionMinor>0</VersionMinor>'
-    +'<BuildMajor>0</BuildMajor><BuildMinor>0</BuildMinor></Version></Creator>';
-  const slug=info.label.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'treino';
-  const day=started.getFullYear()+'-'+String(started.getMonth()+1).padStart(2,'0')+'-'+String(started.getDate()).padStart(2,'0');
-  return {
-    filename:'treino-2cia-'+slug+'-'+day+'.tcx',
-    title,
-    description,
-    xml:'<?xml version="1.0" encoding="UTF-8"?>\n'
-      +'<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
-      +'<Activities><Activity Sport="'+info.sport+'"><Id>'+iso+'</Id>'
-      +'<Lap StartTime="'+iso+'">'+lap+'</Lap>'
-      +'<Notes>'+stravaXmlEscape(notes)+'</Notes>'
-      +creator
-      +'</Activity></Activities></TrainingCenterDatabase>'
-  };
-}
-function stravaExportWorkout(w){
-  let file;
-  try{file=stravaBuildTcx(w)}catch(e){alert('Não foi possível exportar este treino: '+(e?.message||'registro incompleto.'));return}
-  const blob=new Blob([file.xml],{type:'application/vnd.garmin.tcx+xml;charset=utf-8'});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');
-  a.href=url;a.download=file.filename;document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),4000);
-  /* O Strava ignora o Notes do TCX: Título e Descrição são editados na
-     tela de envio. Tenta copiar o texto pronto e mostra no aviso. */
-  const readyText=file.title+'\n\n'+file.description;
-  try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(readyText).catch(()=>{})}catch(e){}
-  alert('Arquivo gerado: '+file.filename
-    +'\n\nPara importar no Strava, use o navegador (o app do Strava não importa arquivo):\nstrava.com em modo computador → + → Enviar atividade → Arquivo.'
-    +'\n\nNa tela de envio, preencha (texto pronto abaixo, copiado se o aparelho permitiu):'
-    +'\n\nTítulo:\n'+file.title
-    +'\n\nDescrição:\n'+file.description);
-}
-function stravaExportHistory(index){
-  const w=migrateWorkoutQuality()[index];
-  if(w)stravaExportWorkout(w);
-}
-function stravaExportCurrent(){
-  if(typeof v67630ShareRecord!=='undefined'&&v67630ShareRecord)stravaExportWorkout(v67630ShareRecord);
-}
-function stravaExportButtonHtml(onclick){
-  return '<button class="big" style="width:100%;margin-top:10px;background:linear-gradient(#fc6719,#e64a00);border-color:#ff8a4c" onclick="'+onclick+'">⬇ EXPORTAR PARA O STRAVA</button>'
-    +'<p class="muted" style="font-size:11px;line-height:1.45;margin:8px 2px 0">Baixa um arquivo .tcx. Importe pelo navegador: strava.com (modo computador) → + → Enviar atividade → Arquivo. O app do Strava não importa arquivo. Na tela de envio, preencha Título e Descrição com o texto pronto que aparece ao baixar.</p>';
-}
-
-
-/* ===== Importar treino do Zepp/Amazfit (arquivo TCX/GPX manual) =====
-   O militar exporta no Zepp (treino -> ... -> Exportar dados -> TCX) e
-   importa aqui pelo Histórico. SEM ponto no ranking: o registro nasce com
-   serviceDay/cardioServiceDay false, serviceWindowKey null e as flags
-   importedFromZepp/rankingExcluded/feedExcluded. Não é publicado no Feed
-   (v6738QueueFeedActivity ignora importados) e v55ValidWorkout /
-   v6750Qualifies retornam false para importados, mesmo se algum campo
-   for alterado depois. Salva pelo caminho normal saveWorkoutHistory,
-   que sincroniza o histórico na nuvem como os demais registros. */
-let zeppImportPending=null;
-function zeppImportNum(v){const n=Number(String(v??'').replace(',','.'));return Number.isFinite(n)?n:0}
-function zeppImportTagValues(text,tag){
-  const out=[];const re=new RegExp('<(?:[A-Za-z0-9_]+:)?'+tag+'(?:\\s[^>]*)?>([^<]*)</(?:[A-Za-z0-9_]+:)?'+tag+'>','g');
-  let m;while((m=re.exec(text)))out.push(m[1].trim());
-  return out;
-}
-function zeppImportHrValues(text){
-  const out=[];
-  const re=/<(?:[A-Za-z0-9_]+:)?HeartRateBpm(?:\s[^>]*)?>\s*<(?:[A-Za-z0-9_]+:)?Value>([^<]*)<\//g;
-  let m;while((m=re.exec(text))){const n=zeppImportNum(m[1]);if(n>0)out.push(n)}
-  const re2=/<(?:[A-Za-z0-9_]+:)?hr(?:\s[^>]*)?>([^<]*)<\//g;
-  while((m=re2.exec(text))){const n=zeppImportNum(m[1]);if(n>0)out.push(n)}
-  return out;
-}
-function zeppParseTcx(text){
-  if(!/<(?:[A-Za-z0-9_]+:)?TrainingCenterDatabase[\s>]/.test(text))throw new Error('Este arquivo não parece um TCX válido.');
-  const act=text.match(/<(?:[A-Za-z0-9_]+:)?Activity\s+[^>]*Sport="([^"]*)"/i);
-  if(!act)throw new Error('Não encontrei nenhuma atividade dentro do arquivo TCX.');
-  const sportRaw=act[1]||'Other';
-  const ids=zeppImportTagValues(text,'Id');
-  const lapStarts=[...text.matchAll(/<(?:[A-Za-z0-9_]+:)?Lap\s+[^>]*StartTime="([^"]*)"/gi)].map(m=>m[1]);
-  const startIso=ids[0]||lapStarts[0]||'';
-  const started=new Date(startIso);
-  if(!startIso||Number.isNaN(started.getTime()))throw new Error('O arquivo não traz a data/hora de início do treino.');
-  const durationSeconds=Math.round(zeppImportTagValues(text,'TotalTimeSeconds').reduce((a,v)=>a+zeppImportNum(v),0));
-  if(durationSeconds<60)throw new Error('O treino do arquivo está sem duração (ou com menos de 1 minuto).');
-  const lapDistances=zeppImportTagValues(text,'DistanceMeters').map(zeppImportNum).filter(n=>n>0);
-  // DistanceMeters aparece na Lap e também nos Trackpoints (acumulado):
-  // usa o maior valor, que é a distância total.
-  const distanceMeters=lapDistances.length?Math.round(Math.max(...lapDistances)):0;
-  const calories=Math.round(zeppImportTagValues(text,'Calories').reduce((a,v)=>a+zeppImportNum(v),0));
-  let hrAvg=0,hrMax=0;
-  const avgBlock=text.match(/<(?:[A-Za-z0-9_]+:)?AverageHeartRateBpm(?:\s[^>]*)?>\s*<(?:[A-Za-z0-9_]+:)?Value>([^<]*)<\//i);
-  const maxBlock=text.match(/<(?:[A-Za-z0-9_]+:)?MaximumHeartRateBpm(?:\s[^>]*)?>\s*<(?:[A-Za-z0-9_]+:)?Value>([^<]*)<\//i);
-  if(avgBlock)hrAvg=Math.round(zeppImportNum(avgBlock[1]));
-  if(maxBlock)hrMax=Math.round(zeppImportNum(maxBlock[1]));
-  if(!hrAvg||!hrMax){
-    const hrs=zeppImportHrValues(text);
-    if(hrs.length){
-      if(!hrAvg)hrAvg=Math.round(hrs.reduce((a,n)=>a+n,0)/hrs.length);
-      if(!hrMax)hrMax=Math.round(Math.max(...hrs));
-    }
-  }
-  const notes=(zeppImportTagValues(text,'Notes')[0]||'').slice(0,300);
-  return zeppImportNormalize({sportRaw,notes,started,durationSeconds,distanceMeters,calories,hrAvg,hrMax});
-}
-function zeppParseGpx(text){
-  if(!/<(?:[A-Za-z0-9_]+:)?gpx[\s>]/.test(text))throw new Error('Este arquivo não parece um GPX válido.');
-  const times=zeppImportTagValues(text,'time').map(v=>new Date(v)).filter(d=>!Number.isNaN(d.getTime()));
-  if(times.length<2)throw new Error('O arquivo GPX não traz os horários do treino.');
-  const started=times[0],ended=times[times.length-1];
-  const durationSeconds=Math.round((ended-started)/1000);
-  if(durationSeconds<60)throw new Error('O treino do arquivo está sem duração (ou com menos de 1 minuto).');
-  const pts=[...text.matchAll(/<(?:[A-Za-z0-9_]+:)?trkpt\s+[^>]*lat="([-\d.]+)"\s+lon="([-\d.]+)"/gi)]
-    .map(m=>({lat:Number(m[1]),lon:Number(m[2])})).filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon));
-  let distanceMeters=0;
-  for(let i=1;i<pts.length;i++){
-    const a=pts[i-1],b=pts[i],R=6371000,dLat=(b.lat-a.lat)*Math.PI/180,dLon=(b.lon-a.lon)*Math.PI/180;
-    const h=Math.sin(dLat/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLon/2)**2;
-    distanceMeters+=2*R*Math.asin(Math.min(1,Math.sqrt(h)));
-  }
-  const type=(zeppImportTagValues(text,'type')[0]||'').toLowerCase();
-  const name=(zeppImportTagValues(text,'name')[0]||'').slice(0,300);
-  const sportRaw=/run|corrida/.test(type)?'Running':(/bike|cycl|pedal/.test(type)?'Biking':'Other');
-  const hrs=zeppImportHrValues(text);
-  return zeppImportNormalize({sportRaw,notes:name,started,durationSeconds,
-    distanceMeters:Math.round(distanceMeters),calories:0,
-    hrAvg:hrs.length?Math.round(hrs.reduce((a,n)=>a+n,0)/hrs.length):0,
-    hrMax:hrs.length?Math.round(Math.max(...hrs)):0});
-}
-function zeppImportNormalize(d){
-  const hint=(String(d.sportRaw||'')+' '+String(d.notes||'')).toLowerCase();
-  let machine=null,label='Treino importado';
-  if(/running|corrida/.test(hint)){machine='run';label='Corrida ao ar livre'}
-  else if(/biking|cycling|bicicleta|pedal/.test(hint)){machine='bike';label='Bicicleta'}
-  else if(/swim|nata/.test(hint)){machine='swim';label='Natação'}
-  else if(/row|remo/.test(hint)){machine='rower';label='Remo'}
-  else if(/strength|muscula|weight|força|forca/.test(hint)){label='Musculação'}
-  if(d.started.getTime()>Date.now()+24*3600*1000)throw new Error('A data do treino no arquivo está no futuro. Confira o arquivo exportado.');
-  return {...d,machine,label,
-    startedAt:d.started.toISOString(),
-    endedAt:new Date(d.started.getTime()+d.durationSeconds*1000).toISOString(),
-    durationMinutes:Math.max(1,Math.round(d.durationSeconds/60))};
-}
-function zeppParseImportFile(text,filename){
-  const clean=String(text||'').replace(/^\uFEFF/,'');
-  if(typeof DOMParser!=='undefined'){
-    try{
-      const doc=new DOMParser().parseFromString(clean,'text/xml');
-      if(doc.getElementsByTagName('parsererror').length)throw new Error('Arquivo XML inválido ou corrompido.');
-    }catch(e){if(e&&e.message&&e.message.includes('inválido'))throw e}
-  }
-  const name=String(filename||'').toLowerCase();
-  if(name.endsWith('.gpx')||/<(?:[A-Za-z0-9_]+:)?gpx[\s>]/.test(clean))return zeppParseGpx(clean);
-  if(name.endsWith('.tcx')||name.endsWith('.xml')||clean.includes('TrainingCenterDatabase'))return zeppParseTcx(clean);
-  throw new Error('Formato não suportado. Exporte do Zepp em TCX (treino → ... → Exportar dados → TCX).');
-}
-function zeppImportIsDuplicate(parsed,wh){
-  const startMs=new Date(parsed.startedAt).getTime();
-  return (wh||[]).some(w=>{
-    if(!w)return false;
-    const wStart=w.startedAt?new Date(w.startedAt).getTime():NaN;
-    if(!Number.isFinite(wStart)||Math.abs(wStart-startMs)>2000)return false;
-    const wDur=Math.round(Number(w.cardioDurationSeconds)||Number(w.importedDurationSeconds)||(Number(w.duration)||0)*60);
-    return Math.abs(wDur-parsed.durationSeconds)<=5;
-  });
-}
-function zeppImportBuildRecord(parsed){
-  const base={
-    atividadeId:(typeof v67383NewActivityId==='function')?v67383NewActivityId():'a-'+Date.now().toString(36),
-    date:parsed.endedAt,startedAt:parsed.startedAt,
-    duration:parsed.durationMinutes,
-    exercisesPlanned:0,exercisesDone:0,sets:0,reps:0,volume:0,byExercise:[],
-    schemaVersion:67383,excludedFromStats:false,
-    // Sem ponto no ranking e sem Feed, por decisão administrativa:
-    serviceDay:false,cardioServiceDay:false,cardioEligible:false,
-    serviceValidatedAt:null,serviceExpiresAt:null,serviceWindowKey:null,
-    importedFromZepp:true,importSource:'zepp',rankingExcluded:true,feedExcluded:true,
-    importedAt:new Date().toISOString(),importedDurationSeconds:parsed.durationSeconds,
-    importedDistanceMeters:parsed.distanceMeters||null,
-    importedHrAvg:parsed.hrAvg||null,importedHrMax:parsed.hrMax||null,
-    importedCalories:parsed.calories||null
-  };
-  if(parsed.machine){
-    const distKm=parsed.distanceMeters>0?Math.round(parsed.distanceMeters/10)/100:null;
-    return {...base,
-      plan:'Cardio — '+parsed.label+' (Zepp)',
-      workoutType:'cardio',rankingCategory:'cardio',muscleGroups:['Cardio'],
-      cardioMachine:parsed.machine,cardioDurationSeconds:parsed.durationSeconds,
-      cardioDistanceKm:distKm,
-      swimDistanceMeters:parsed.machine==='swim'?(parsed.distanceMeters||null):null,
-      swimType:parsed.machine==='swim'?'open':null,
-      swimPaceSecondsPer100m:parsed.machine==='swim'&&parsed.distanceMeters>0?Math.round(parsed.durationSeconds/(parsed.distanceMeters/100)):null,
-      rowerDistanceMeters:parsed.machine==='rower'?(parsed.distanceMeters||null):null,
-      rowerPaceSecondsPer500m:parsed.machine==='rower'&&parsed.distanceMeters>0?Math.round(parsed.durationSeconds/(parsed.distanceMeters/500)):null,
-      cardioCalories:parsed.calories>0?parsed.calories:null,
-      bikeHrAvg:parsed.machine==='bike'&&parsed.hrAvg>0?parsed.hrAvg:null,
-      bikeHrMax:parsed.machine==='bike'&&parsed.hrMax>0?parsed.hrMax:null,
-      cardioPaceSecondsPerKm:['run'].includes(parsed.machine)&&distKm>0?Math.round(parsed.durationSeconds/distKm):null
-    };
-  }
-  return {...base,plan:parsed.label+' (Zepp)',workoutType:'imported',rankingCategory:null,muscleGroups:[]};
-}
-function zeppImportButtonHtml(){
-  return '<div class="card" style="border-color:rgba(0,180,160,.45)">'
-    +'<button class="big" style="width:100%;background:linear-gradient(#00a896,#007f73);border-color:#2dd4bf" onclick="document.getElementById(\'zeppImportFile\').click()">⌚ IMPORTAR TREINO DO ZEPP</button>'
-    +'<input id="zeppImportFile" type="file" accept=".tcx,.gpx,.xml" style="display:none" onchange="zeppImportFileChosen(this)">'
-    +'<p class="muted" style="font-size:12px;line-height:1.5;margin:8px 2px 0">Treino do relógio Amazfit: no Zepp, abra o treino → <b>...</b> → <b>Exportar dados → TCX</b>. Depois toque no botão acima e escolha o arquivo. Entra só no histórico, <b>sem ponto no ranking</b>.</p></div>';
-}
-function zeppImportFileChosen(input){
-  const file=input&&input.files&&input.files[0];
-  if(input)input.value='';
-  if(!file)return;
-  if(file.size>25*1024*1024){alert('Arquivo muito grande (máximo 25 MB). Exporte o treino do Zepp em TCX e tente de novo.');return}
-  const reader=new FileReader();
-  reader.onerror=()=>alert('Não foi possível ler o arquivo. Tente exportar de novo do Zepp.');
-  reader.onload=()=>{
-    try{
-      const parsed=zeppParseImportFile(String(reader.result||''),file.name);
-      zeppImportPending=parsed;
-      zeppImportShowPreview(parsed);
-    }catch(e){
-      zeppImportPending=null;
-      alert('Não consegui importar: '+(e&&e.message?e.message:'arquivo inválido.')+'\n\nNo Zepp: abra o treino → ... → Exportar dados → TCX.');
-    }
-  };
-  reader.readAsText(file);
-}
-function zeppImportFmtDuration(sec){
-  const m=Math.round(sec/60);
-  return m>=60?Math.floor(m/60)+'h'+String(m%60).padStart(2,'0'):m+' min';
-}
-function zeppImportShowPreview(parsed){
-  const list=byId('historyList');if(list)list.style.display='none';
-  const d=byId('historyDetail');if(!d)return;d.style.display='block';
-  const duplicate=zeppImportIsDuplicate(parsed,workoutHistory());
-  const dist=parsed.distanceMeters>0
-    ?(parsed.distanceMeters>=1000?(parsed.distanceMeters/1000).toLocaleString('pt-BR',{maximumFractionDigits:2})+' km':Math.round(parsed.distanceMeters)+' m')
-    :'—';
-  const row=(k,v)=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.08)"><span class="muted">'+k+'</span><b>'+v+'</b></div>';
-  d.innerHTML='<div class="bar"><button onclick="zeppImportCancel()">←</button><h2>Importar do Zepp</h2></div>'
-    +'<div class="card workout-summary"><div class="eyebrow">PRÉVIA DA IMPORTAÇÃO</div><h3>⌚ '+v6750Escape(parsed.label)+'</h3>'
-    +row('Data',new Date(parsed.startedAt).toLocaleString('pt-BR'))
-    +row('Duração',zeppImportFmtDuration(parsed.durationSeconds))
-    +row('Distância',dist)
-    +(parsed.hrAvg>0?row('FC média',parsed.hrAvg+' bpm'):'')
-    +(parsed.hrMax>0?row('FC máxima',parsed.hrMax+' bpm'):'')
-    +(parsed.calories>0?row('Calorias',parsed.calories+' kcal'):'')
-    +row('Origem','Zepp / Amazfit')
-    +'<p style="margin:12px 0 0;padding:10px;border-radius:10px;background:rgba(255,170,0,.14);border:1px solid rgba(255,170,0,.5);font-weight:700;text-align:center">SEM PONTO NO RANKING</p>'
-    +'<p class="muted" style="font-size:12px;line-height:1.5">Entra só no seu histórico. Não pontua no ranking e não é publicado no Feed.</p>'
-    +(duplicate?'<p style="margin:10px 0 0;padding:10px;border-radius:10px;background:rgba(255,60,60,.14);border:1px solid rgba(255,60,60,.5);font-weight:700;text-align:center">⚠ Este treino já está no histórico (mesma data e duração). Não será duplicado.</p>':'')
-    +(duplicate?'':'<button class="big red" style="width:100%;margin-top:12px" onclick="zeppImportConfirm()">CONFIRMAR IMPORTAÇÃO</button>')
-    +'<button class="big" style="width:100%;margin-top:10px" onclick="zeppImportCancel()">CANCELAR</button>'
-    +'</div>';
-  scrollTo({top:0,behavior:'smooth'});
-}
-function zeppImportCancel(){zeppImportPending=null;renderHistory();scrollTo({top:0,behavior:'smooth'})}
-function zeppImportConfirm(){
-  const parsed=zeppImportPending;
-  if(!parsed){renderHistory();return}
-  const wh=workoutHistory();
-  if(zeppImportIsDuplicate(parsed,wh)){
-    zeppImportPending=null;
-    alert('Este treino já está no histórico (mesma data e duração). Nada foi duplicado.');
-    renderHistory();return;
-  }
-  const record=zeppImportBuildRecord(parsed);
-  const endMs=new Date(record.date).getTime();
-  const idx=wh.findIndex(w=>new Date(w&&w.date||0).getTime()<endMs);
-  if(idx<0)wh.push(record);else wh.splice(idx,0,record);
-  saveWorkoutHistory(wh);
-  zeppImportPending=null;
-  if(typeof cloudPushNow==='function'&&typeof cloudSession!=='undefined'&&cloudSession&&cloudSession.token&&navigator.onLine){
-    setTimeout(()=>{try{cloudPushNow()}catch(e){}},50);
-  }
-  renderHistory();
-  alert('✓ Treino importado do Zepp para o histórico.\nSem ponto no ranking e sem publicação no Feed.');
-}
-
 function v6750ShowPostWorkout(record){
   if(!record)return; v67630ShareRecord=record; const rank=v6750RankingLine(record), prs=v6750NewRecordLines(record), ach=v6750FreshAchievement(record);
   let el=byId('v6750PostWorkout');if(!el){el=document.createElement('div');el.id='v6750PostWorkout';el.className='v6750-post';document.body.appendChild(el)}
   const highlights=[...prs];if(ach)highlights.push(`${ach.icon} Conquista: ${ach.name}`);
-  el.innerHTML=`<div class="v6750-sheet"><div class="v6750-check">✓</div><span class="v6750-kicker">ATIVIDADE CONCLUÍDA</span><h2>${v6750Escape(record.plan||'Treino concluído')}</h2><div class="v6750-metrics">${v6750MetricCards(record)}</div>${highlights.length?`<div class="v6750-highlights">${highlights.map(x=>`<b>${v6750Escape(x)}</b>`).join('')}</div>`:''}<div class="v6750-rank ${rank.kind}"><span>${rank.icon}</span><div><b>${rank.title}</b><small>${rank.text}</small></div></div><div class="v67630-share-wrap"><button id="v67630ShareBtn" class="big red v67630-share-btn" onclick="v67630ShareResult()">↗ COMPARTILHAR RESULTADO</button><small>Gera uma arte 9:16 pronta para WhatsApp, Instagram e outros apps.</small></div><div>${stravaExportButtonHtml('stravaExportCurrent()')}</div><div class="v6750-actions"><button class="big" onclick="v6750ClosePostWorkout(true)">CONCLUIR</button><button class="big" onclick="v6750OpenFeed()">VER NO FEED</button></div></div>`;
+  el.innerHTML=`<div class="v6750-sheet"><div class="v6750-check">✓</div><span class="v6750-kicker">ATIVIDADE CONCLUÍDA</span><h2>${v6750Escape(record.plan||'Treino concluído')}</h2><div class="v6750-metrics">${v6750MetricCards(record)}</div>${highlights.length?`<div class="v6750-highlights">${highlights.map(x=>`<b>${v6750Escape(x)}</b>`).join('')}</div>`:''}<div class="v6750-rank ${rank.kind}"><span>${rank.icon}</span><div><b>${rank.title}</b><small>${rank.text}</small></div></div><div class="v67630-share-wrap"><button id="v67630ShareBtn" class="big red v67630-share-btn" onclick="v67630ShareResult()">↗ COMPARTILHAR RESULTADO</button><small>Gera uma arte 9:16 pronta para WhatsApp, Instagram e outros apps.</small></div><div class="v6750-actions"><button class="big" onclick="v6750ClosePostWorkout(true)">CONCLUIR</button><button class="big" onclick="v6750OpenFeed()">VER NO FEED</button></div></div>`;
   el.classList.add('show');
   v67685SharePrepared=null; v67685SharePreparing=null;
   setTimeout(()=>v67685StartPreparingShare(record),60);
@@ -4102,23 +3725,18 @@ function renderHistory(){
   const list=byId('historyList'); if(list) list.style.display='block';
   let out='';
 
-  out+=zeppImportButtonHtml();
   out+=v6742RecentSevenDaysHtml(wh);
 
   if(wh.length){
     out+=`<div class="card"><h3>Treinos concluídos</h3><p class="muted">Toque em um treino para ver o resumo completo.</p>${wh.slice(0,30).map((x,i)=>`
       <button class="workout-hist workout-open" onclick="openWorkoutHistory(${i})">
         <b>${x.plan}</b>
-        <span>${x.importedFromZepp&&!isCardioRecord(x)
-          ? `${x.duration} min${Number(x.importedDistanceMeters)>0?' • '+(Number(x.importedDistanceMeters)>=1000?(Number(x.importedDistanceMeters)/1000).toLocaleString('pt-BR',{maximumFractionDigits:2})+' km':Math.round(Number(x.importedDistanceMeters))+' m'):''}${Number(x.importedHrAvg)>0?' • FC méd. '+Math.round(Number(x.importedHrAvg))+' bpm':''}`
-          : isCardioRecord(x)
+        <span>${isCardioRecord(x)
           ? cardioHistoryMeta(x)
           : x.workoutType==='free'
             ? `${(x.muscleGroups||[]).join(' • ')||'Treino livre'} • ${x.duration} min`
             : `${x.exercisesDone??x.exercises??0} exercícios • ${x.sets??0} séries • ${x.duration} min`}</span>
-        <span>${x.importedFromZepp
-          ? '⌚ Zepp/Amazfit • sem ponto no ranking'
-          : isCardioRecord(x)
+        <span>${isCardioRecord(x)
           ? `${x.cardioServiceDay===true?'📍 Presença validada':'Sem validação'} • ${Number(x.duration||0)>=30?'mínimo de 30 min atingido':'menos de 30 min — não pontua'}`
           : x.workoutType==='free'
             ? (x.serviceDay===true?'📍 Presença validada':'Sem validação de presença')
@@ -4167,7 +3785,7 @@ function openWorkoutHistory(index){
     const meters=Number(w.swimDistanceMeters||0),ps=Number(w.swimPaceSecondsPer100m||0);
     const dist=meters>=1000?`${(meters/1000).toLocaleString('pt-BR',{maximumFractionDigits:2})} km`:`${Math.round(meters)} m`;
     const pace=ps>0?`${Math.floor(ps/60)}:${String(ps%60).padStart(2,'0')}`:'--:--';
-    d.innerHTML=`<div class="bar"><button onclick="closeWorkoutHistory()">←</button><h2>Resumo da natação</h2></div><div class="card workout-summary cardio-summary"><div class="eyebrow">NATAÇÃO CONCLUÍDA</div><h3>🏊 Natação</h3><div class="finish-stats cardio-finish-stats"><div><strong>${dist}</strong><span>distância</span></div><div><strong>${Number(w.duration||0)}</strong><span>min</span></div><div><strong>${pace}</strong><span>/100 m</span></div></div><p class="cardio-detail-status">Registro esportivo • não pontua no Ranking de Frequência.</p><small>${new Date(w.date).toLocaleString('pt-BR')}</small>${stravaExportButtonHtml('stravaExportHistory('+index+')')}<button class="big danger-mini v67382-delete-history" onclick="v67382DeleteWorkoutHistory(${index})">EXCLUIR ATIVIDADE</button></div>`;scrollTo({top:0,behavior:'smooth'});return;
+    d.innerHTML=`<div class="bar"><button onclick="closeWorkoutHistory()">←</button><h2>Resumo da natação</h2></div><div class="card workout-summary cardio-summary"><div class="eyebrow">NATAÇÃO CONCLUÍDA</div><h3>🏊 Natação</h3><div class="finish-stats cardio-finish-stats"><div><strong>${dist}</strong><span>distância</span></div><div><strong>${Number(w.duration||0)}</strong><span>min</span></div><div><strong>${pace}</strong><span>/100 m</span></div></div><p class="cardio-detail-status">Registro esportivo • não pontua no Ranking de Frequência.</p><small>${new Date(w.date).toLocaleString('pt-BR')}</small><button class="big danger-mini v67382-delete-history" onclick="v67382DeleteWorkoutHistory(${index})">EXCLUIR ATIVIDADE</button></div>`;scrollTo({top:0,behavior:'smooth'});return;
   }
   if(isCardioRecord(w)){
     byId('historyList').style.display='none';
@@ -4186,10 +3804,10 @@ function openWorkoutHistory(index){
         <div class="finish-stats cardio-finish-stats">
           <div><strong>${Number(w.duration||0)}</strong><span>min</span></div>${extra}
         </div>
-        <p class="cardio-detail-status">${w.importedFromZepp?'⌚ Importado do Zepp/Amazfit • sem ponto no Ranking de Frequência.':(w.cardioMachine==='run'?'Registro esportivo • não pontua no Ranking de Frequência.':(Number(w.duration||0)>=30?'✓ Critério mínimo de 30 minutos atingido.':'Atividade abaixo de 30 minutos: não gera ponto no ranking.'))}</p>
-        <p class="muted">${w.importedFromZepp?'Origem: relógio Amazfit via Zepp. Não publicado no Feed.':(w.cardioServiceDay===true?'📍 Presença na unidade validada.':'Registrado sem validação de presença.')}</p>
+        <p class="cardio-detail-status">${w.cardioMachine==='run'?'Registro esportivo • não pontua no Ranking de Frequência.':(Number(w.duration||0)>=30?'✓ Critério mínimo de 30 minutos atingido.':'Atividade abaixo de 30 minutos: não gera ponto no ranking.')}</p>
+        <p class="muted">${w.cardioServiceDay===true?'📍 Presença na unidade validada.':'Registrado sem validação de presença.'}</p>
         <small>${new Date(w.date).toLocaleString('pt-BR')}</small>
-        ${stravaExportButtonHtml('stravaExportHistory('+index+')')}<button class="big danger-mini v67382-delete-history" onclick="v67382DeleteWorkoutHistory(${index})">EXCLUIR ATIVIDADE</button>
+        <button class="big danger-mini v67382-delete-history" onclick="v67382DeleteWorkoutHistory(${index})">EXCLUIR ATIVIDADE</button>
       </div>`;
     scrollTo({top:0,behavior:'smooth'});
     return;
@@ -4219,10 +3837,9 @@ function openWorkoutHistory(index){
         <div><strong>${Number(w.volume||0).toLocaleString('pt-BR')}</strong><span>kg volume</span></div>
       </div>
       <small>${new Date(w.date).toLocaleString('pt-BR')}</small>
-      ${w.importedFromZepp?`<p class="cardio-detail-status">⌚ Importado do Zepp/Amazfit • sem ponto no Ranking de Frequência. Não publicado no Feed.</p>`:''}
       ${w.legacyData?`<div class="quality-warning">⚠ Registro antigo/inconsistente. Não entra nos cálculos de evolução.${w.qualityReason?`<small>${w.qualityReason}</small>`:''}</div>`:''}
       ${!w.legacyData?`<button class="big stats-toggle" onclick="toggleWorkoutStats(${index})">${w.excludedFromStats?'INCLUIR NA EVOLUÇÃO':'IGNORAR NA EVOLUÇÃO'}</button>`:''}
-      ${stravaExportButtonHtml('stravaExportHistory('+index+')')}<button class="big danger-mini v67382-delete-history" onclick="v67382DeleteWorkoutHistory(${index})">EXCLUIR ATIVIDADE</button>
+      <button class="big danger-mini v67382-delete-history" onclick="v67382DeleteWorkoutHistory(${index})">EXCLUIR ATIVIDADE</button>
     </div>
     ${!w.legacyData&&!w.excludedFromStats?`<div class="card"><h3>Comparação com treino anterior</h3>${smartComparisonHtml(w)}</div>`:''}
     <div class="card"><h3>Séries realizadas</h3>${rows||'<p>Sem séries detalhadas.</p>'}</div>`;
@@ -8443,7 +8060,6 @@ function v6738PendingWrite(a){
 }
 function v6738QueueFeedActivity(record){
   if(!record)return;
-  if(record.importedFromZepp===true||record.feedExcluded===true)return;
   // Congela a localização na própria atividade antes de enfileirar.
   if(!Object.prototype.hasOwnProperty.call(record,'feedLocation'))record.feedLocation=record.activityLocationLabel||null;
   const item=v6738CompactActivity(record),items=v6738PendingRead();
@@ -8468,7 +8084,6 @@ async function v67607RecoverMissingFeedActivities(){
     const rows=workoutHistory();
     let queued=0;
     for(const w of rows){
-      if(w?.importedFromZepp===true||w?.feedExcluded===true)continue;
       const activityId=String(w?.atividadeId||w?.activityId||'').trim();
       if(!activityId)continue;
       const item=v6738CompactActivity(w);
@@ -10567,7 +10182,6 @@ function v55Esc(v){return String(v??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<'
 function v55MonthKey(d=new Date()){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`}
 function v55WorkoutDate(w){const d=new Date(w?.date||w?.finishedAt||w?.endedAt||0);return isNaN(d)?null:d}
 function v55ValidWorkout(w){
-  if(w?.importedFromZepp===true||w?.rankingExcluded===true)return false;
   if(w?.excludedFromStats===true||w?.serviceDay!==true)return false;
   // V67.39 — Core continua no Histórico, Evolução e Feed, mas não pontua no Ranking de Frequência.
   if(w?.workoutType==='core')return false;
