@@ -3606,11 +3606,115 @@ function v6750OpenFeed(){
   try{if(typeof v6738LoadFeed==='function')v6738LoadFeed(true)}catch(e){}
   setTimeout(()=>document.querySelector('.sports-feed-shell')?.scrollIntoView({behavior:'smooth',block:'start'}),260);
 }
+
+/* ===== Exportar para o Strava (arquivo TCX manual, sem assinatura/API) =====
+   Gera um .tcx com os dados reais do registro, sem GPS/rota inventados.
+   A importação é feita pelo militar no navegador (o app do Strava não
+   importa arquivo): strava.com em modo computador -> + -> Enviar
+   atividade -> Arquivo. Não altera ranking, feed, sincronização ou login. */
+function stravaXmlEscape(value){
+  return String(value??'').replace(/[<>&'"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&apos;','"':'&quot;'}[c]));
+}
+function stravaParseClockSeconds(value){
+  const parts=String(value||'').trim().split(':').map(Number);
+  if(parts.length<2||parts.length>3||parts.some(n=>!Number.isFinite(n)||n<0))return 0;
+  return parts.reduce((total,n)=>total*60+n,0);
+}
+function stravaWorkoutInfo(w){
+  if(!w)return null;
+  let sport='Other',label='Treino';
+  if(w.cardioMachine&&typeof CARDIO_MACHINE_META!=='undefined'&&CARDIO_MACHINE_META[w.cardioMachine]){
+    label=CARDIO_MACHINE_META[w.cardioMachine].label;
+    if(w.cardioMachine==='run'||w.cardioMachine==='treadmill')sport='Running';
+    else if(w.cardioMachine==='bike')sport='Biking';
+  }else if(w.workoutType==='hyrox'||w.rankingCategory==='hyrox'){
+    label=String(w.plan||'HYROX').trim()||'HYROX';
+  }else if(w.workoutType==='core'||w.rankingCategory==='core'){
+    label='Core Operacional';
+  }else if(w.workoutType==='free'){
+    label='Treino livre';
+  }else{
+    label=String(w.plan||'Musculação').trim()||'Musculação';
+  }
+  let durationSeconds=Math.round(Number(w.cardioDurationSeconds)||0);
+  if(!durationSeconds&&w.hyroxTime)durationSeconds=stravaParseClockSeconds(w.hyroxTime);
+  if(!durationSeconds)durationSeconds=Math.round((Number(w.duration)||0)*60);
+  let distanceMeters=0;
+  if(Number(w.swimDistanceMeters)>0)distanceMeters=Math.round(Number(w.swimDistanceMeters));
+  else if(Number(w.rowerDistanceMeters)>0)distanceMeters=Math.round(Number(w.rowerDistanceMeters));
+  else if(Number(w.cardioDistanceKm)>0)distanceMeters=Math.round(Number(w.cardioDistanceKm)*1000);
+  const details=[];
+  if(w.workoutType==='free'&&(w.muscleGroups||[]).length)details.push('Grupos: '+w.muscleGroups.join(', '));
+  if(Number(w.exercisesDone)>0)details.push(Number(w.exercisesDone)+' exercícios');
+  if(Number(w.sets)>0)details.push(Number(w.sets)+' séries');
+  if(Number(w.volume)>0)details.push(Number(w.volume).toLocaleString('pt-BR')+' kg de volume');
+  if(Array.isArray(w.hyroxStations)&&w.hyroxStations.length)details.push('Estações: '+w.hyroxStations.map(x=>x?.name||x).filter(Boolean).join(', '));
+  if(w.activityLocationLabel)details.push('Local: '+w.activityLocationLabel);
+  return {sport,label,durationSeconds,distanceMeters,details,
+    calories:Number(w.cardioCalories)>0?Math.round(Number(w.cardioCalories)):0,
+    hrAvg:Number(w.bikeHrAvg)>0?Math.round(Number(w.bikeHrAvg)):0,
+    hrMax:Number(w.bikeHrMax)>0?Math.round(Number(w.bikeHrMax)):0};
+}
+function stravaBuildTcx(w){
+  const info=stravaWorkoutInfo(w);
+  if(!info||info.durationSeconds<1)throw new Error('Treino sem duração registrada.');
+  let started=w.startedAt?new Date(w.startedAt):null;
+  if(!started||Number.isNaN(started.getTime())){
+    const ended=new Date(w.date);
+    if(Number.isNaN(ended.getTime()))throw new Error('Treino sem data válida.');
+    started=new Date(ended.getTime()-info.durationSeconds*1000);
+  }
+  const iso=started.toISOString();
+  const title=info.label+' — Treino 2ª Cia / 4º BBM';
+  const notes=title+'. Treino registrado no aplicativo Treino 2ª Cia, da 2ª Companhia do 4º Batalhão de Bombeiros Militar, Currais Novos/RN. Conheça: https://academia-currais-4bbm.github.io/treino-2cia/ — DISCIPLINA • TREINO • PRONTIDÃO'
+    +(info.details.length?' Detalhes: '+info.details.join(' • ')+'.':'');
+  const lap=[
+    '<TotalTimeSeconds>'+info.durationSeconds+'</TotalTimeSeconds>',
+    info.distanceMeters>0?'<DistanceMeters>'+info.distanceMeters+'</DistanceMeters>':'',
+    info.calories>0?'<Calories>'+info.calories+'</Calories>':'',
+    info.hrAvg>0?'<AverageHeartRateBpm><Value>'+info.hrAvg+'</Value></AverageHeartRateBpm>':'',
+    info.hrMax>0?'<MaximumHeartRateBpm><Value>'+info.hrMax+'</Value></MaximumHeartRateBpm>':'',
+    '<Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod>'
+  ].join('');
+  const slug=info.label.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'treino';
+  const day=started.getFullYear()+'-'+String(started.getMonth()+1).padStart(2,'0')+'-'+String(started.getDate()).padStart(2,'0');
+  return {
+    filename:'treino-2cia-'+slug+'-'+day+'.tcx',
+    xml:'<?xml version="1.0" encoding="UTF-8"?>\n'
+      +'<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2">'
+      +'<Activities><Activity Sport="'+info.sport+'"><Id>'+iso+'</Id>'
+      +'<Lap StartTime="'+iso+'">'+lap+'</Lap>'
+      +'<Notes>'+stravaXmlEscape(notes)+'</Notes>'
+      +'</Activity></Activities></TrainingCenterDatabase>'
+  };
+}
+function stravaExportWorkout(w){
+  let file;
+  try{file=stravaBuildTcx(w)}catch(e){alert('Não foi possível exportar este treino: '+(e?.message||'registro incompleto.'));return}
+  const blob=new Blob([file.xml],{type:'application/vnd.garmin.tcx+xml;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download=file.filename;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+  alert('Arquivo gerado: '+file.filename+'\n\nPara importar no Strava, use o navegador (o app do Strava não importa arquivo):\nstrava.com em modo computador → + → Enviar atividade → Arquivo.');
+}
+function stravaExportHistory(index){
+  const w=migrateWorkoutQuality()[index];
+  if(w)stravaExportWorkout(w);
+}
+function stravaExportCurrent(){
+  if(typeof v67630ShareRecord!=='undefined'&&v67630ShareRecord)stravaExportWorkout(v67630ShareRecord);
+}
+function stravaExportButtonHtml(onclick){
+  return '<button class="big" style="width:100%;margin-top:10px;background:linear-gradient(#fc6719,#e64a00);border-color:#ff8a4c" onclick="'+onclick+'">⬇ EXPORTAR PARA O STRAVA</button>'
+    +'<p class="muted" style="font-size:11px;line-height:1.45;margin:8px 2px 0">Baixa um arquivo .tcx. Importe pelo navegador: strava.com (modo computador) → + → Enviar atividade → Arquivo. O app do Strava não importa arquivo.</p>';
+}
+
 function v6750ShowPostWorkout(record){
   if(!record)return; v67630ShareRecord=record; const rank=v6750RankingLine(record), prs=v6750NewRecordLines(record), ach=v6750FreshAchievement(record);
   let el=byId('v6750PostWorkout');if(!el){el=document.createElement('div');el.id='v6750PostWorkout';el.className='v6750-post';document.body.appendChild(el)}
   const highlights=[...prs];if(ach)highlights.push(`${ach.icon} Conquista: ${ach.name}`);
-  el.innerHTML=`<div class="v6750-sheet"><div class="v6750-check">✓</div><span class="v6750-kicker">ATIVIDADE CONCLUÍDA</span><h2>${v6750Escape(record.plan||'Treino concluído')}</h2><div class="v6750-metrics">${v6750MetricCards(record)}</div>${highlights.length?`<div class="v6750-highlights">${highlights.map(x=>`<b>${v6750Escape(x)}</b>`).join('')}</div>`:''}<div class="v6750-rank ${rank.kind}"><span>${rank.icon}</span><div><b>${rank.title}</b><small>${rank.text}</small></div></div><div class="v67630-share-wrap"><button id="v67630ShareBtn" class="big red v67630-share-btn" onclick="v67630ShareResult()">↗ COMPARTILHAR RESULTADO</button><small>Gera uma arte 9:16 pronta para WhatsApp, Instagram e outros apps.</small></div><div class="v6750-actions"><button class="big" onclick="v6750ClosePostWorkout(true)">CONCLUIR</button><button class="big" onclick="v6750OpenFeed()">VER NO FEED</button></div></div>`;
+  el.innerHTML=`<div class="v6750-sheet"><div class="v6750-check">✓</div><span class="v6750-kicker">ATIVIDADE CONCLUÍDA</span><h2>${v6750Escape(record.plan||'Treino concluído')}</h2><div class="v6750-metrics">${v6750MetricCards(record)}</div>${highlights.length?`<div class="v6750-highlights">${highlights.map(x=>`<b>${v6750Escape(x)}</b>`).join('')}</div>`:''}<div class="v6750-rank ${rank.kind}"><span>${rank.icon}</span><div><b>${rank.title}</b><small>${rank.text}</small></div></div><div class="v67630-share-wrap"><button id="v67630ShareBtn" class="big red v67630-share-btn" onclick="v67630ShareResult()">↗ COMPARTILHAR RESULTADO</button><small>Gera uma arte 9:16 pronta para WhatsApp, Instagram e outros apps.</small></div><div>${stravaExportButtonHtml('stravaExportCurrent()')}</div><div class="v6750-actions"><button class="big" onclick="v6750ClosePostWorkout(true)">CONCLUIR</button><button class="big" onclick="v6750OpenFeed()">VER NO FEED</button></div></div>`;
   el.classList.add('show');
   v67685SharePrepared=null; v67685SharePreparing=null;
   setTimeout(()=>v67685StartPreparingShare(record),60);
@@ -3785,7 +3889,7 @@ function openWorkoutHistory(index){
     const meters=Number(w.swimDistanceMeters||0),ps=Number(w.swimPaceSecondsPer100m||0);
     const dist=meters>=1000?`${(meters/1000).toLocaleString('pt-BR',{maximumFractionDigits:2})} km`:`${Math.round(meters)} m`;
     const pace=ps>0?`${Math.floor(ps/60)}:${String(ps%60).padStart(2,'0')}`:'--:--';
-    d.innerHTML=`<div class="bar"><button onclick="closeWorkoutHistory()">←</button><h2>Resumo da natação</h2></div><div class="card workout-summary cardio-summary"><div class="eyebrow">NATAÇÃO CONCLUÍDA</div><h3>🏊 Natação</h3><div class="finish-stats cardio-finish-stats"><div><strong>${dist}</strong><span>distância</span></div><div><strong>${Number(w.duration||0)}</strong><span>min</span></div><div><strong>${pace}</strong><span>/100 m</span></div></div><p class="cardio-detail-status">Registro esportivo • não pontua no Ranking de Frequência.</p><small>${new Date(w.date).toLocaleString('pt-BR')}</small><button class="big danger-mini v67382-delete-history" onclick="v67382DeleteWorkoutHistory(${index})">EXCLUIR ATIVIDADE</button></div>`;scrollTo({top:0,behavior:'smooth'});return;
+    d.innerHTML=`<div class="bar"><button onclick="closeWorkoutHistory()">←</button><h2>Resumo da natação</h2></div><div class="card workout-summary cardio-summary"><div class="eyebrow">NATAÇÃO CONCLUÍDA</div><h3>🏊 Natação</h3><div class="finish-stats cardio-finish-stats"><div><strong>${dist}</strong><span>distância</span></div><div><strong>${Number(w.duration||0)}</strong><span>min</span></div><div><strong>${pace}</strong><span>/100 m</span></div></div><p class="cardio-detail-status">Registro esportivo • não pontua no Ranking de Frequência.</p><small>${new Date(w.date).toLocaleString('pt-BR')}</small>${stravaExportButtonHtml('stravaExportHistory('+index+')')}<button class="big danger-mini v67382-delete-history" onclick="v67382DeleteWorkoutHistory(${index})">EXCLUIR ATIVIDADE</button></div>`;scrollTo({top:0,behavior:'smooth'});return;
   }
   if(isCardioRecord(w)){
     byId('historyList').style.display='none';
@@ -3807,7 +3911,7 @@ function openWorkoutHistory(index){
         <p class="cardio-detail-status">${w.cardioMachine==='run'?'Registro esportivo • não pontua no Ranking de Frequência.':(Number(w.duration||0)>=30?'✓ Critério mínimo de 30 minutos atingido.':'Atividade abaixo de 30 minutos: não gera ponto no ranking.')}</p>
         <p class="muted">${w.cardioServiceDay===true?'📍 Presença na unidade validada.':'Registrado sem validação de presença.'}</p>
         <small>${new Date(w.date).toLocaleString('pt-BR')}</small>
-        <button class="big danger-mini v67382-delete-history" onclick="v67382DeleteWorkoutHistory(${index})">EXCLUIR ATIVIDADE</button>
+        ${stravaExportButtonHtml('stravaExportHistory('+index+')')}<button class="big danger-mini v67382-delete-history" onclick="v67382DeleteWorkoutHistory(${index})">EXCLUIR ATIVIDADE</button>
       </div>`;
     scrollTo({top:0,behavior:'smooth'});
     return;
@@ -3839,7 +3943,7 @@ function openWorkoutHistory(index){
       <small>${new Date(w.date).toLocaleString('pt-BR')}</small>
       ${w.legacyData?`<div class="quality-warning">⚠ Registro antigo/inconsistente. Não entra nos cálculos de evolução.${w.qualityReason?`<small>${w.qualityReason}</small>`:''}</div>`:''}
       ${!w.legacyData?`<button class="big stats-toggle" onclick="toggleWorkoutStats(${index})">${w.excludedFromStats?'INCLUIR NA EVOLUÇÃO':'IGNORAR NA EVOLUÇÃO'}</button>`:''}
-      <button class="big danger-mini v67382-delete-history" onclick="v67382DeleteWorkoutHistory(${index})">EXCLUIR ATIVIDADE</button>
+      ${stravaExportButtonHtml('stravaExportHistory('+index+')')}<button class="big danger-mini v67382-delete-history" onclick="v67382DeleteWorkoutHistory(${index})">EXCLUIR ATIVIDADE</button>
     </div>
     ${!w.legacyData&&!w.excludedFromStats?`<div class="card"><h3>Comparação com treino anterior</h3>${smartComparisonHtml(w)}</div>`:''}
     <div class="card"><h3>Séries realizadas</h3>${rows||'<p>Sem séries detalhadas.</p>'}</div>`;
