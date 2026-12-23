@@ -6,12 +6,12 @@
 <meta http-equiv="Expires" content="0">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#050506">
+<meta name="theme-color" content="#8b0000">
 <title>Treino 2ª CIA</title>
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="styles.css?v=677273-redesign-visual-v3">
+<link rel="stylesheet" href="styles.css?v=677271">
 </head>
-<body class="v3-premium"><div id="prToast" class="pr-toast"></div>
+<body><div id="prToast" class="pr-toast"></div>
 <div id="appUpdateToast" class="app-update-toast" role="status" aria-live="polite" aria-hidden="true">
   <div class="app-update-toast-icon" aria-hidden="true">✦</div>
   <div class="app-update-toast-content"><b id="appUpdateTitle">Atualização do Treino 2ª CIA</b><span id="appUpdateMessage"></span></div>
@@ -48,11 +48,21 @@
 </div>
 
 <main class="wrap">
-  <section id="home" class="view v3-home">
-    <header class="v3-topbar" aria-label="Treino 2ª Cia">
+  <section id="home" class="view">
+    <div class="home-hero">
+      <video class="home-hero-video" autoplay muted loop playsinline webkit-playsinline preload="metadata" aria-hidden="true">
+        <source src="assets/tela-home.mp4?v=677246" type="video/mp4">
+      </video>
+      <div class="home-hero-video-overlay" aria-hidden="true"></div>
+      <div class="home-watermark">BOMBEIROS</div>
       <img class="home-crest" src="icon-512.png" alt="Brasão do Corpo de Bombeiros Militar do RN">
-      <div class="v3-brand"><b>TREINO 2ª CIA</b><span>4º BBM · CURRAIS NOVOS</span></div>
-<div id="cloudUserBar" class="cloud-user-card" style="display:none">
+      <div class="home-unit">2ª CIA / 4º BBM</div>
+      <h2>CURRAIS NOVOS</h2>
+      <p>DISCIPLINA • TREINO • PRONTIDÃO</p>
+    </div>
+
+
+    <div id="cloudUserBar" class="cloud-user-card" style="display:none">
       <div id="cloudUserBadge" class="cloud-user-badge">BM</div>
       <div class="cloud-user-info">
         <span class="cloud-user-eyebrow">MILITAR IDENTIFICADO</span>
@@ -64,29 +74,14 @@
         <button onclick="cloudLogout()">SAIR</button>
       </div>
     </div>
-    </header>
-    <div class="home-hero v3-hero">
-      <video class="home-hero-video" autoplay muted loop playsinline webkit-playsinline preload="metadata" aria-hidden="true">
-        <source src="assets/tela-home.mp4?v=677246" type="video/mp4">
-      </video>
-      <div class="home-hero-video-overlay" aria-hidden="true"></div>
-      <div class="home-watermark">BOMBEIROS</div>
-      
-      <div class="v3-hero-copy">
-        <div class="home-unit">2ª COMPANHIA</div>
-        <h2>DISCIPLINA<br>TREINO<br><em>PRONTIDÃO</em></h2>
-        <p>CURRAIS NOVOS · 4º BBM</p>
-      </div>
-    </div>
 
-
-
-
-
-
-
+    <section id="v6748Dashboard" class="v6748-dashboard" aria-label="Seu desempenho semanal"></section>
+    <section id="v676847HomeGoals" class="v676847-panel" aria-label="Metas pessoais no Home"></section>
+    <section id="v676847HomeAchievements" class="v676847-panel" aria-label="Conquistas no Home"></section>
+    <section id="v6749Performance" class="v6749-performance" aria-label="Recordes pessoais e conquistas"></section>
 
     <section id="v67604ActiveWorkoutCard" class="v67604-active-card" style="display:none" aria-live="polite"></section>
+
     <div class="primary-actions">
       <button class="action-card action-main" onclick="openWorkoutChooser()">
         <span class="action-icon">▶</span>
@@ -97,6 +92,34 @@
         <span><b>EXERCÍCIOS</b><small>Biblioteca completa</small></span>
       </button>
     </div>
+
+    <div class="feature-grid">
+      <button class="feature-card taf-home-card" onclick="openTAF()">
+        <span class="feature-icon">🔥</span><span><b>MEU TAF</b><small>Índices, pontuação e metas</small></span><span class="chev">›</span>
+      </button>
+      <button class="feature-card ranking-home-card" onclick="openV55Ranking()">
+        <span class="feature-icon">🏆</span><span><b>RANKING DE FREQUÊNCIA</b><small>Treinos válidos com presença confirmada na unidade</small></span><span class="chev">›</span>
+      </button>
+      <button class="feature-card official-taf-home-card" onclick="openOfficialTafRanking()">
+        <span class="feature-icon">🎖️</span><span><b>RANKING OFICIAL TAF</b><small>Índices oficiais • classificação da tropa</small></span><span class="chev">›</span>
+      </button>
+      <button class="feature-card recovery-home-card" onclick="openMuscleRecovery()">
+        <span class="feature-icon">♻️</span><span><b>RECUPERAÇÃO MUSCULAR</b><small>Estimativa pelos grupos musculares treinados</small></span><span class="chev">›</span>
+      </button>
+      <button class="feature-card" onclick="showView('stretch');renderStretch()">
+        <span class="feature-icon">⌁</span><span><b>MOBILIDADE & RECUPERAÇÃO</b><small>Prepare, movimente e recupere</small></span><span class="chev">›</span>
+      </button>
+      
+      
+
+      <button class="feature-card nutrition-home-card" onclick="openNutrition()">
+        <span class="feature-icon">🍽️</span><span><b>NUTRIÇÃO</b><small>Simulador alimentar • calorias, macros e plano diário</small></span><span class="chev">›</span>
+      </button>
+      <button class="feature-card core-home-card" onclick="openCoreOperational()">
+        <span class="feature-icon">🛡️</span><span><b>CORE OPERACIONAL</b><small>Estabilidade, carga e controle para o serviço</small></span><span class="chev">›</span>
+      </button>
+    </div>
+
     <section class="sports-feed-shell" aria-labelledby="sportsFeedTitle">
       <div class="sports-feed-head">
         <div>
@@ -141,46 +164,17 @@
         <div class="sports-feed-state">Carregando atividades…</div>
       </div>
     </section>
-    <section id="v6748Dashboard" class="v6748-dashboard" aria-label="Seu desempenho semanal"></section>
-    <section id="v676847HomeGoals" class="v676847-panel" aria-label="Metas pessoais no Home"></section>
-    <section id="v676847HomeAchievements" class="v676847-panel" aria-label="Conquistas no Home"></section>
-    <section id="v6749Performance" class="v6749-performance" aria-label="Recordes pessoais e conquistas"></section>
-    <div class="feature-grid">
-      <button class="feature-card taf-home-card" onclick="openTAF()">
-        <span class="feature-icon">🔥</span><span><b>MEU TAF</b><small>Índices, pontuação e metas</small></span><span class="chev">›</span>
-      </button>
-      <button class="feature-card ranking-home-card" onclick="openV55Ranking()">
-        <span class="feature-icon">🏆</span><span><b>RANKING DE FREQUÊNCIA</b><small>Treinos válidos com presença confirmada na unidade</small></span><span class="chev">›</span>
-      </button>
-      <button class="feature-card official-taf-home-card" onclick="openOfficialTafRanking()">
-        <span class="feature-icon">🎖️</span><span><b>RANKING OFICIAL TAF</b><small>Índices oficiais • classificação da tropa</small></span><span class="chev">›</span>
-      </button>
-      <button class="feature-card recovery-home-card" onclick="openMuscleRecovery()">
-        <span class="feature-icon">♻️</span><span><b>RECUPERAÇÃO MUSCULAR</b><small>Estimativa pelos grupos musculares treinados</small></span><span class="chev">›</span>
-      </button>
-      <button class="feature-card" onclick="showView('stretch');renderStretch()">
-        <span class="feature-icon">⌁</span><span><b>MOBILIDADE & RECUPERAÇÃO</b><small>Prepare, movimente e recupere</small></span><span class="chev">›</span>
-      </button>
-      
-      
 
-      <button class="feature-card nutrition-home-card" onclick="openNutrition()">
-        <span class="feature-icon">🍽️</span><span><b>NUTRIÇÃO</b><small>Simulador alimentar • calorias, macros e plano diário</small></span><span class="chev">›</span>
-      </button>
-      <button class="feature-card core-home-card" onclick="openCoreOperational()">
-        <span class="feature-icon">🛡️</span><span><b>CORE OPERACIONAL</b><small>Estabilidade, carga e controle para o serviço</small></span><span class="chev">›</span>
-      </button>
-    </div>
     <div class="motto">“Disciplina hoje,<br>prontidão sempre.”</div>
   </section>
 
-  <section id="groups" class="view v3-groups">
+  <section id="groups" class="view">
     <div class="bar"><button onclick="appBack('home')">←</button><h2>Grupos musculares</h2></div>
     <div id="groupGrid" class="stack"></div>
   </section>
 
   
-  <section id="workoutChooser" class="view v3-chooser">
+  <section id="workoutChooser" class="view">
     <div class="bar"><button onclick="appBack('home')">←</button><h2>Iniciar treino</h2></div>
 
     <div id="serviceValidationCard" class="card service-validation-card pending">
@@ -702,12 +696,12 @@
     </div>
   </section>
 
-  <section id="list" class="view v3-list">
+  <section id="list" class="view">
     <div class="bar"><button onclick="appBack('plans',goListBack)">←</button><h2 id="listTitle"></h2></div>
     <div id="planStartBox" class="plan-start-box"></div><div id="exerciseList" class="stack"></div>
   </section>
 
-  <section id="exercise" class="view v3-exercise">
+  <section id="exercise" class="view">
     <div id="workoutProgress" class="workout-progress workout-progress-v67612" style="display:none">
       <div class="workout-progress-copy"><span id="workoutPlanLabel"></span><b id="workoutStepLabel"></b></div>
       <div class="workout-progress-track" aria-hidden="true"><i id="workoutProgressFill"></i></div>
@@ -741,6 +735,7 @@
         <label id="repsField"><span id="repsLabel">Repetições</span><input id="reps" type="number" min="1"></label>
       </div>
       <div id="lastSetReference" class="last-set-reference" style="display:none"><span>↶ ÚLTIMA SÉRIE <b id="lastSetReferenceText"></b></span><button id="useLastSetBtn" type="button" onclick="v67678UseLastSet()">USAR</button></div>
+      <button class="big red" onclick="completeSet()">CONCLUIR SÉRIE</button>
       <button type="button" id="skipSetBtn" class="big skip-set-btn" style="display:none" onclick="window.skipCurrentSet()">PULAR SÉRIE</button>
       <button type="button" id="skipExerciseBtn" class="big skip-exercise-btn" style="display:none" onclick="window.skipCurrentExercise()">PULAR EXERCÍCIO</button>
       <button type="button" id="previousExerciseBtn" class="big previous-exercise-btn" style="display:none" onclick="window.previousPlanExercise()">← VOLTAR EXERCÍCIO</button>
@@ -756,7 +751,6 @@
         <button onclick="resetTimer()">↻ Reiniciar</button>
       </div>
     </div>
-      <button class="big red v3-complete-set" onclick="completeSet()">CONCLUIR SÉRIE</button>
   </section>
 
   <section id="workoutDone" class="view">
@@ -772,13 +766,13 @@
     </div>
   </section>
 
-  <section id="history" class="view v3-history">
+  <section id="history" class="view">
     <div class="bar"><button onclick="appBack('tools')">←</button><h2>Histórico</h2></div>
     <div id="historyList"></div>
     <div id="historyDetail" style="display:none"></div>
   </section>
 
-  <section id="progress" class="view v3-progress">
+  <section id="progress" class="view">
     <div class="bar"><button onclick="appBack('home')">←</button><h2>Evolução</h2></div>
     <section id="v676844PerformanceHub" class="v676844-hub" aria-label="Central de desempenho"></section>
     <section id="v676847Goals" class="v676847-panel" aria-label="Metas pessoais"></section>
@@ -833,7 +827,7 @@
   </section>
 
 
-  <section id="muscleRecovery" class="view v3-recovery">
+  <section id="muscleRecovery" class="view">
     <div class="topbar">
       <button class="backbtn" onclick="showView('home')">‹</button>
       <div><span class="eyebrow">DESEMPENHO</span><h2>Recuperação muscular</h2></div>
@@ -867,7 +861,7 @@
     <div id="coreOperationalList" class="stack"></div>
   </section>
 
-  <section id="tools" class="view v3-tools">
+  <section id="tools" class="view">
     <div class="bar"><button onclick="appBack('home')">←</button><h2>Ferramentas</h2></div>
     <div class="card">
       <h3>Backup do histórico</h3>
@@ -909,13 +903,13 @@
     </div>
   </section>
 
-  <section id="taf" class="view v3-taf">
+  <section id="taf" class="view">
     <div class="bar"><button onclick="appBack('home')">←</button><h2>Meu TAF</h2></div>
     <div id="tafContent"></div>
   </section>
   <section id="v55Profile" class="view"><div class="bar"><button onclick="appBack('tools')">←</button><h2>Meu Perfil</h2></div><div id="v55ProfileContent"></div></section>
-  <section id="v55Ranking" class="view v3-ranking"><div class="bar"><button onclick="appBack('home')">←</button><h2>Ranking de Frequência</h2></div><div id="v55RankingContent"></div></section>
-  <section id="officialTafRanking" class="view v3-ranking v3-official-ranking"><div class="bar"><button onclick="appBack('home')">←</button><h2>Ranking Oficial TAF</h2></div><div id="officialTafRankingContent"></div></section>
+  <section id="v55Ranking" class="view"><div class="bar"><button onclick="appBack('home')">←</button><h2>Ranking de Frequência</h2></div><div id="v55RankingContent"></div></section>
+  <section id="officialTafRanking" class="view"><div class="bar"><button onclick="appBack('home')">←</button><h2>Ranking Oficial TAF</h2></div><div id="officialTafRankingContent"></div></section>
   <section id="admin" class="view">
     <div class="bar"><button onclick="appBack('tools')">←</button><h2>Administração</h2></div>
 
@@ -1152,11 +1146,11 @@
   </div>
 </div>
 
-<nav class="v3-nav" aria-label="Navegação principal">
-  <button type="button" onclick="footerGoHome()"><span class="v3-nav-icon" aria-hidden="true">⌂</span><small>Início</small></button>
-  <button type="button" onclick="openWorkoutChooser()"><span class="v3-nav-icon" aria-hidden="true">▶</span><small>Treinos</small></button>
-  <button type="button" onclick="footerGoTools()"><span class="v3-nav-icon" aria-hidden="true">⚙</span><small>Ferramentas</small></button>
-  <button type="button" onclick="showView('progress');setTimeout(renderProgress,0)"><span class="v3-nav-icon" aria-hidden="true">↗</span><small>Evolução</small></button>
+<nav>
+  <button type="button" onclick="footerGoHome()">⌂<small>Início</small></button>
+  <button type="button" onclick="openWorkoutChooser()">▶<small>Treinos</small></button>
+  <button type="button" onclick="footerGoTools()">⚙<small>Ferramentas</small></button>
+  <button type="button" onclick="showView('progress');setTimeout(renderProgress,0)">↗<small>Evolução</small></button>
 </nav>
 
 <script src="cloud-config.js?v=67.7"></script>
